@@ -30,7 +30,7 @@ def check_svg(element, source):
 def check_artwork():
     expected = {Path("app/icon.svg"), Path("public/observatory-mark.svg")}
     for project in sorted((ROOT / "content/projects").glob("*.mdx")):
-        header = re.match(r"\A---[ \t]*\n(.*?)^---[ \t]*$", project.read_text(encoding="utf-8"), re.M | re.S)
+        header = re.match(r"\A---[ \t]*\n(.*?)^---[ \t]*$", project.read_text(encoding="utf-8-sig"), re.M | re.S)
         if not header or not re.search(r"""^(['"]?)diagram\1[ \t]*:""", header[1], re.M):
             continue
         slug = re.search(r"""^(['"]?)slug\1[ \t]*:[ \t]*(['"]?)([a-z0-9]+(?:-[a-z0-9]+)*)\2[ \t]*(?:#.*)?$""", header[1], re.M)
