@@ -31,7 +31,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
-          $ref: '#/components/responses/RequestTimeout'
+          $ref: '#/components/responses/RequestInterrupted'
   /api/v1/projects:
     get:
       summary: List project summaries in snapshot order
@@ -62,7 +62,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
-          $ref: '#/components/responses/RequestTimeout'
+          $ref: '#/components/responses/RequestInterrupted'
   /api/v1/projects/{slug}:
     parameters:
       - $ref: '#/components/parameters/Slug'
@@ -107,7 +107,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
-          $ref: '#/components/responses/RequestTimeout'
+          $ref: '#/components/responses/RequestInterrupted'
   /api/v1/projects/{slug}/progress:
     parameters:
       - $ref: '#/components/parameters/Slug'
@@ -149,7 +149,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
-          $ref: '#/components/responses/RequestTimeout'
+          $ref: '#/components/responses/RequestInterrupted'
   /api/v1/projects/{slug}/health:
     parameters:
       - $ref: '#/components/parameters/Slug'
@@ -175,7 +175,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
-          $ref: '#/components/responses/RequestTimeout'
+          $ref: '#/components/responses/RequestInterrupted'
   /api/v1/projects/{slug}/history:
     parameters:
       - $ref: '#/components/parameters/Slug'
@@ -205,7 +205,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
-          $ref: '#/components/responses/RequestTimeout'
+          $ref: '#/components/responses/RequestInterrupted'
   /api/v1/activity:
     get:
       summary: List curated activity, newest first
@@ -239,7 +239,7 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
         '503':
-          $ref: '#/components/responses/RequestTimeout'
+          $ref: '#/components/responses/RequestInterrupted'
 components:
   parameters:
     Slug:
@@ -335,8 +335,8 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
           example: {error: {code: internal_error, message: Internal server error}}
-    RequestTimeout:
-      description: The request processing deadline expired
+    RequestInterrupted:
+      description: The request processing deadline expired or its context was canceled. A disconnected client may not receive the response.
       headers:
         X-Request-ID: {$ref: '#/components/headers/RequestID'}
         Cache-Control: {$ref: '#/components/headers/NoStore'}
@@ -344,7 +344,11 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
-          example: {error: {code: request_timeout, message: Request timed out}}
+          examples:
+            timeout:
+              value: {error: {code: request_timeout, message: Request timed out}}
+            canceled:
+              value: {error: {code: request_canceled, message: Request canceled}}
   schemas:
     Text:
       type: string
@@ -533,5 +537,5 @@ components:
           additionalProperties: false
           required: [code, message]
           properties:
-            code: {type: string, enum: [project_not_found, route_not_found, method_not_allowed, rate_limited, internal_error, request_timeout]}
+            code: {type: string, enum: [project_not_found, route_not_found, method_not_allowed, rate_limited, internal_error, request_timeout, request_canceled]}
             message: {$ref: '#/components/schemas/Text'}
