@@ -24,6 +24,8 @@ npm run dev
 
 For content or runtime changes, run `npm run lint`, `npx tsc --noEmit`, and `npm run build`. After a successful build, `npm start -- -H 127.0.0.1 -p 3000` serves the production preview at `http://127.0.0.1:3000`.
 
+The site reads the tracked [Observatory snapshot](generated/observatory.json); `npm run dev` and `npm run build` do not need Go. To update Observatory data, put Go 1.25 on `PATH`, run `go -C go test ./...` and `npm run observatory`, and include the regenerated snapshot with its source changes. CI regenerates it and rejects stale bytes.
+
 ## Authoring
 
 Add one trusted local MDX file per project. Follow the [loader schema](lib/projects.ts). Use a unique lowercase slug with hyphens where needed, a positive integer `order`, and a nonempty stack. Non-archive entries need dates, role, collaborators, and a body. Bodyless `Archived` and `Discontinued` entries appear in the archive without case-study routes.
@@ -56,7 +58,9 @@ Use only filings available by the decision date.
 </Decision>
 ```
 
-`Decision` is available in MDX without an import. `links` is optional and accepts HTTPS URLs. Omit `diagram` if there is no illustration; otherwise, put a reviewed SVG at `public/projects/<slug>.svg` and use `diagram` as its case-study caption. Explain the figure’s essential information in text.
+`Decision` is available in MDX without an import. `links` is optional and accepts reviewed HTTPS URLs, including archive sites approved for public traffic. Omit `diagram` if there is no illustration; otherwise, put a reviewed SVG at `public/projects/<slug>.svg` and use `diagram` as its case-study caption. Explain the figure’s essential information in text.
+
+Observatory fields live in the six MDX frontmatters and in [the portfolio entry](content/portfolio.json). Mark `progress.reviewed` only after scope and weights are accepted. Unreviewed scopes omit all weights. Each complete milestone needs public evidence. Increment the scope version when the scope or weights change, give a `reason`, and retain the old snapshot in Git. Quote activity dates as `YYYY-MM-DD` in YAML and state why each note matters.
 
 ## Review workflow
 
@@ -64,8 +68,14 @@ Branch from current `main` for each change and use Conventional Commits, such as
 
 Wait for green CI and explicit owner approval before merging. Squash merge is recommended. This is the project’s review process, not a claim that GitHub settings enforce it.
 
+## Releases
+
+Use SemVer and record changes in the [changelog](CHANGELOG.md). Create annotated `vMAJOR.MINOR.PATCH` tags and GitHub releases only from reviewed, merged `main` after owner approval. A repository release is distinct from a project’s Observatory scope version and does not prove that a site deployment was verified.
+
 ## Checkpoint
 
 **Published source:** The [public GitHub repository](https://github.com/DeanDiCarlo/portfolio) contains Home, About, four static case studies with diagrams, two home-only archive summaries, and the general resume PDF. The site uses ordinary navigation and does not call a backend. It is not deployed to Vercel.
 
-**Next:** Review the preview and public file set, including the PDF’s contact details and project claims, and get explicit approval before deployment. See the [system design and roadmap](SYSTEM_DESIGN.md) and the proposed [Observatory design](docs/observatory.md). Command, Ask, and any model-assisted discovery are deferred stretch goals in the [interaction design](INTERACTION_DESIGN.md).
+**Unreleased (1.1.0):** Phase 2 adds the static `/observatory`, seven scope entries, and a filterable engineering log. Only FinSight has a reviewed score. See the [Observatory design](docs/observatory.md) and [system roadmap](SYSTEM_DESIGN.md); there is no live API or monitoring. Command, Ask, and model-assisted discovery are deferred stretch goals in the [interaction design](INTERACTION_DESIGN.md).
+
+**Next:** Review the preview and public file set, including the PDF’s contact details and project claims, and get explicit approval before deployment.

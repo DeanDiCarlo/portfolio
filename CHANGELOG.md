@@ -1,0 +1,12 @@
+# Changelog
+
+## 1.1.0 - Unreleased
+
+- Add a static Project Observatory with milestone evidence, a filterable engineering log, and scope summaries on case studies. The portfolio tracks its own release milestones there without adding a case-study route.
+- Generate and verify a reproducible public snapshot with an offline Go CLI. Only the reviewed FinSight study has a completion score.
+- Link to the archived Halocline site from Home and the Observatory.
+
+## 1.0.0 - 2026-12-17
+
+- Published the [static portfolio source baseline](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.0.0): Home, About, four case studies with original diagrams, two archive summaries, and the general resume PDF.
+- Established the editorial layout and review workflow. Source publication did not deploy the site.
