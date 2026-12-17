@@ -35,3 +35,5 @@ jobs:
       - run: npm run lint
       - run: npx tsc --noEmit
       - run: npm run build
+      - name: Validate SVG artwork
+        run: python3 scripts/check-svg.py
