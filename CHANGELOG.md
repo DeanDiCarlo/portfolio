@@ -7,6 +7,7 @@
 - Add a local, read-only Observatory REST API and its OpenAPI contract. It serves the tracked snapshot without a database or changes to the static site.
 - Add API request IDs, sanitized logs, deadlines, panic recovery, a local rate limit, conditional caching for public reads, and graceful shutdown.
 - Add optional local PostgreSQL project history with an offline, idempotent importer and a read-only API fallback.
+- Add opt-in, same-origin import history to the Observatory without changing the tracked snapshot or case studies.
 
 ## 1.1.0 - 2026-12-17
 
