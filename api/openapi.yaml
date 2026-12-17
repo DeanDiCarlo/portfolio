@@ -1,0 +1,352 @@
+openapi: 3.1.0
+info:
+  title: Observatory REST API
+  version: '1'
+  description: |
+    Read-only projection of the public snapshot loaded at startup.
+    Known paths accept GET and HEAD. Unknown paths return the RouteNotFound error.
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /api/v1/health:
+    get:
+      summary: Check API readiness
+      responses:
+        '200':
+          description: The API loaded a valid snapshot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Readiness'
+              example: {status: ready}
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/v1/projects:
+    get:
+      summary: List project summaries in snapshot order
+      responses:
+        '200':
+          description: Public project list and latest activity date
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectList'
+              example:
+                asOf: '2026-12-17'
+                projects:
+                  - {slug: finsight, title: FinSight, stage: Completed Study, completion: 100, frozen: false, scopeVersion: 1}
+                  - {slug: redbrick, title: RedBrick, stage: In Staging, completion: null, frozen: false, scopeVersion: 1}
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/v1/projects/{slug}:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+    get:
+      summary: Read one project
+      responses:
+        '200':
+          description: Public project and any recorded scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoredProject'
+              example:
+                slug: finsight
+                title: FinSight
+                stage: Completed Study
+                progress:
+                  scope: Documented FinSight research study
+                  version: 1
+                  reviewed: true
+                  milestones:
+                    - name: Evaluate and document the study
+                      status: complete
+                      evidence: The public study report documents the held-out comparison and its limitations.
+                      weight: 100
+                completion: 100
+                frozen: false
+        '404':
+          $ref: '#/components/responses/ProjectNotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/v1/projects/{slug}/progress:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+    get:
+      summary: Read a project's progress and evidence
+      responses:
+        '200':
+          description: Scope, completion, and optional next step
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectProgress'
+              example:
+                slug: redbrick
+                progress:
+                  scope: Replacement leasing site and production cutover
+                  version: 1
+                  reviewed: false
+                  milestones:
+                    - {name: Obtain client sign-off and verify the production cutover, status: pending}
+                completion: null
+                frozen: false
+                blocker: Staging evidence does not replace client review and sign-off.
+                nextMilestone: Review the staged site with the client before any production cutover.
+        '404':
+          $ref: '#/components/responses/ProjectNotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/v1/projects/{slug}/health:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+    get:
+      summary: Read a project's monitoring status
+      responses:
+        '200':
+          description: No availability has been measured
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectHealth'
+              example: {slug: finsight, status: not_monitored}
+        '404':
+          $ref: '#/components/responses/ProjectNotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/v1/projects/{slug}/history:
+    parameters:
+      - $ref: '#/components/parameters/Slug'
+    get:
+      summary: Read a project's history availability
+      responses:
+        '200':
+          description: History is unavailable, not an observed empty list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectHistory'
+              example: {slug: finsight, status: unavailable, history: null}
+        '404':
+          $ref: '#/components/responses/ProjectNotFound'
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+  /api/v1/activity:
+    get:
+      summary: List curated activity, newest first
+      responses:
+        '200':
+          description: Notes in snapshot order and latest activity date
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityList'
+              example:
+                asOf: '2026-12-17'
+                activity:
+                  - date: '2026-12-17'
+                    category: Implementation
+                    title: Released v1.0.0 on GitHub
+                    detail: The tag preserves the static notebook and its four case studies as a reproducible baseline before the Observatory. It is a source release, not a live deployment.
+                    slug: portfolio
+        '405':
+          $ref: '#/components/responses/MethodNotAllowed'
+components:
+  parameters:
+    Slug:
+      name: slug
+      in: path
+      required: true
+      description: The public project identifier
+      schema:
+        $ref: '#/components/schemas/Slug'
+      example: finsight
+  responses:
+    ProjectNotFound:
+      description: The route exists but the project does not
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example: {error: {code: project_not_found, message: Project not found}}
+    RouteNotFound:
+      description: No API route matches the path
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example: {error: {code: route_not_found, message: Route not found}}
+    MethodNotAllowed:
+      description: Only GET and HEAD are supported on this path
+      headers:
+        Allow:
+          required: true
+          schema: {type: string, const: 'GET, HEAD'}
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example: {error: {code: method_not_allowed, message: Method not allowed}}
+  schemas:
+    Text:
+      type: string
+      pattern: '\S'
+    Slug:
+      type: string
+      pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+    Date:
+      type: string
+      format: date
+    AsOf:
+      description: Latest note date, or an empty string when there are no notes
+      anyOf:
+        - $ref: '#/components/schemas/Date'
+        - const: ''
+    Stage:
+      type: string
+      enum: [Completed Study, In Staging, Local MVP, Discovery, Archived, Discontinued, In development]
+    ScopeVersion:
+      type: integer
+      minimum: 1
+    Completion:
+      type: [integer, 'null']
+      minimum: 0
+      maximum: 100
+      description: Null means unknown, not zero completed weight
+    Readiness:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status: {type: string, const: ready}
+    ProjectList:
+      type: object
+      additionalProperties: false
+      required: [asOf, projects]
+      properties:
+        asOf: {$ref: '#/components/schemas/AsOf'}
+        projects:
+          type: array
+          minItems: 1
+          items: {$ref: '#/components/schemas/ProjectSummary'}
+    ProjectSummary:
+      type: object
+      additionalProperties: false
+      required: [slug, title, stage, completion, frozen, scopeVersion]
+      properties:
+        slug: {$ref: '#/components/schemas/Slug'}
+        title: {$ref: '#/components/schemas/Text'}
+        stage: {$ref: '#/components/schemas/Stage'}
+        completion: {$ref: '#/components/schemas/Completion'}
+        frozen: {type: boolean}
+        scopeVersion: {type: [integer, 'null'], minimum: 1}
+    ScoredProject:
+      type: object
+      additionalProperties: false
+      required: [slug, title, stage, completion, frozen]
+      properties:
+        slug: {$ref: '#/components/schemas/Slug'}
+        title: {$ref: '#/components/schemas/Text'}
+        stage: {$ref: '#/components/schemas/Stage'}
+        progress: {$ref: '#/components/schemas/Progress'}
+        completion: {$ref: '#/components/schemas/Completion'}
+        frozen: {type: boolean}
+        blocker: {$ref: '#/components/schemas/Text'}
+        nextMilestone: {$ref: '#/components/schemas/Text'}
+    ProjectProgress:
+      type: object
+      additionalProperties: false
+      required: [slug, progress, completion, frozen]
+      properties:
+        slug: {$ref: '#/components/schemas/Slug'}
+        progress:
+          anyOf:
+            - $ref: '#/components/schemas/Progress'
+            - type: 'null'
+        completion: {$ref: '#/components/schemas/Completion'}
+        frozen: {type: boolean}
+        blocker: {$ref: '#/components/schemas/Text'}
+        nextMilestone: {$ref: '#/components/schemas/Text'}
+    Progress:
+      type: object
+      additionalProperties: false
+      required: [scope, version, reviewed, milestones]
+      properties:
+        scope: {$ref: '#/components/schemas/Text'}
+        version: {$ref: '#/components/schemas/ScopeVersion'}
+        reviewed: {type: boolean}
+        milestones:
+          type: array
+          items: {$ref: '#/components/schemas/Milestone'}
+        reason:
+          $ref: '#/components/schemas/Text'
+          description: Required when version is greater than one
+      allOf:
+        - if: {properties: {version: {minimum: 2}}}
+          then: {required: [reason]}
+        - if: {properties: {reviewed: {const: true}}}
+          then: {properties: {milestones: {items: {required: [weight]}}}}
+          else: {properties: {milestones: {items: {not: {required: [weight]}}}}}
+    Milestone:
+      type: object
+      additionalProperties: false
+      required: [name, status]
+      properties:
+        name: {$ref: '#/components/schemas/Text'}
+        status: {type: string, enum: [complete, in-progress, pending, blocked]}
+        evidence:
+          $ref: '#/components/schemas/Text'
+          description: Public evidence required for a completed milestone
+        weight:
+          type: integer
+          minimum: 1
+          maximum: 100
+          description: Required for reviewed scopes, absent otherwise; reviewed weights total 100
+      if: {properties: {status: {const: complete}}}
+      then: {required: [evidence]}
+    ProjectHealth:
+      type: object
+      additionalProperties: false
+      required: [slug, status]
+      properties:
+        slug: {$ref: '#/components/schemas/Slug'}
+        status: {type: string, const: not_monitored}
+    ProjectHistory:
+      type: object
+      additionalProperties: false
+      required: [slug, status, history]
+      properties:
+        slug: {$ref: '#/components/schemas/Slug'}
+        status: {type: string, const: unavailable}
+        history: {type: 'null'}
+    ActivityList:
+      type: object
+      additionalProperties: false
+      required: [asOf, activity]
+      properties:
+        asOf: {$ref: '#/components/schemas/AsOf'}
+        activity:
+          type: array
+          items: {$ref: '#/components/schemas/Activity'}
+    Activity:
+      type: object
+      additionalProperties: false
+      required: [date, category, title, detail, slug]
+      properties:
+        date: {$ref: '#/components/schemas/Date'}
+        category: {type: string, enum: [Research, Architecture, Deployment, Verification, Implementation, Roadblock]}
+        title: {$ref: '#/components/schemas/Text'}
+        detail: {$ref: '#/components/schemas/Text'}
+        slug: {$ref: '#/components/schemas/Slug'}
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: {type: string, enum: [project_not_found, route_not_found, method_not_allowed]}
+            message: {$ref: '#/components/schemas/Text'}
