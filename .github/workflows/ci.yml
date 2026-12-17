@@ -31,6 +31,7 @@ jobs:
           cache: false
       - run: go test ./...
         working-directory: go
+      - run: sh scripts/postgres.sh test
       - run: npm run observatory && git diff --exit-code -- generated/observatory.json
       - run: npm run lint
       - run: npx tsc --noEmit
