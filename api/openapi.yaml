@@ -4,7 +4,9 @@ info:
   version: '1'
   description: |
     Read-only projection of the public snapshot loaded at startup.
-    Known paths accept GET and HEAD. Unknown paths return the RouteNotFound error.
+    Known paths accept GET and HEAD. HEAD uses the same status and headers as GET,
+    including conditional responses on cacheable routes, but never sends a body.
+    Unknown paths return the RouteNotFound error unless rejected by middleware first.
 servers:
   - url: http://127.0.0.1:8080
 paths:
@@ -14,6 +16,9 @@ paths:
       responses:
         '200':
           description: The API loaded a valid snapshot
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
           content:
             application/json:
               schema:
@@ -21,12 +26,24 @@ paths:
               example: {status: ready}
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/RequestTimeout'
   /api/v1/projects:
     get:
       summary: List project summaries in snapshot order
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Public project list and latest activity date
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+            Cache-Control: {$ref: '#/components/headers/PublicCache'}
+            ETag: {$ref: '#/components/headers/ETag'}
           content:
             application/json:
               schema:
@@ -36,16 +53,30 @@ paths:
                 projects:
                   - {slug: finsight, title: FinSight, stage: Completed Study, completion: 100, frozen: false, scopeVersion: 1}
                   - {slug: redbrick, title: RedBrick, stage: In Staging, completion: null, frozen: false, scopeVersion: 1}
+        '304':
+          $ref: '#/components/responses/NotModified'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/RequestTimeout'
   /api/v1/projects/{slug}:
     parameters:
       - $ref: '#/components/parameters/Slug'
     get:
       summary: Read one project
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Public project and any recorded scope
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+            Cache-Control: {$ref: '#/components/headers/PublicCache'}
+            ETag: {$ref: '#/components/headers/ETag'}
           content:
             application/json:
               schema:
@@ -65,18 +96,32 @@ paths:
                       weight: 100
                 completion: 100
                 frozen: false
+        '304':
+          $ref: '#/components/responses/NotModified'
         '404':
           $ref: '#/components/responses/ProjectNotFound'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/RequestTimeout'
   /api/v1/projects/{slug}/progress:
     parameters:
       - $ref: '#/components/parameters/Slug'
     get:
       summary: Read a project's progress and evidence
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Scope, completion, and optional next step
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+            Cache-Control: {$ref: '#/components/headers/PublicCache'}
+            ETag: {$ref: '#/components/headers/ETag'}
           content:
             application/json:
               schema:
@@ -93,10 +138,18 @@ paths:
                 frozen: false
                 blocker: Staging evidence does not replace client review and sign-off.
                 nextMilestone: Review the staged site with the client before any production cutover.
+        '304':
+          $ref: '#/components/responses/NotModified'
         '404':
           $ref: '#/components/responses/ProjectNotFound'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/RequestTimeout'
   /api/v1/projects/{slug}/health:
     parameters:
       - $ref: '#/components/parameters/Slug'
@@ -105,6 +158,9 @@ paths:
       responses:
         '200':
           description: No availability has been measured
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
           content:
             application/json:
               schema:
@@ -114,6 +170,12 @@ paths:
           $ref: '#/components/responses/ProjectNotFound'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/RequestTimeout'
   /api/v1/projects/{slug}/history:
     parameters:
       - $ref: '#/components/parameters/Slug'
@@ -122,6 +184,9 @@ paths:
       responses:
         '200':
           description: History is unavailable, not an observed empty list
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
           content:
             application/json:
               schema:
@@ -131,12 +196,24 @@ paths:
           $ref: '#/components/responses/ProjectNotFound'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/RequestTimeout'
   /api/v1/activity:
     get:
       summary: List curated activity, newest first
+      parameters:
+        - $ref: '#/components/parameters/IfNoneMatch'
       responses:
         '200':
           description: Notes in snapshot order and latest activity date
+          headers:
+            X-Request-ID: {$ref: '#/components/headers/RequestID'}
+            Cache-Control: {$ref: '#/components/headers/PublicCache'}
+            ETag: {$ref: '#/components/headers/ETag'}
           content:
             application/json:
               schema:
@@ -149,8 +226,16 @@ paths:
                     title: Released v1.0.0 on GitHub
                     detail: The tag preserves the static notebook and its four case studies as a reproducible baseline before the Observatory. It is a source release, not a live deployment.
                     slug: portfolio
+        '304':
+          $ref: '#/components/responses/NotModified'
         '405':
           $ref: '#/components/responses/MethodNotAllowed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/RequestTimeout'
 components:
   parameters:
     Slug:
@@ -161,9 +246,42 @@ components:
       schema:
         $ref: '#/components/schemas/Slug'
       example: finsight
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      description: Entity-tag list or wildcard. Weak and strong tags compare by their opaque value.
+      schema: {type: string}
+  headers:
+    RequestID:
+      description: Server-generated ID for correlating an origin response with its local request log
+      required: true
+      schema: {type: string, pattern: '^[0-9a-f]{32}$'}
+    NoStore:
+      required: true
+      schema: {type: string, const: no-store}
+    PublicCache:
+      required: true
+      schema: {type: string, const: 'public, max-age=60'}
+    ETag:
+      description: Versioned SHA-256 of the response representation
+      required: true
+      schema: {type: string, pattern: '^"v1-[0-9a-f]{64}"$'}
+    RetryAfter:
+      description: Seconds to wait before retrying
+      required: true
+      schema: {type: string, const: '1'}
   responses:
+    NotModified:
+      description: A supplied entity tag matched. There is no body or Content-Type.
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestID'}
+        Cache-Control: {$ref: '#/components/headers/PublicCache'}
+        ETag: {$ref: '#/components/headers/ETag'}
     ProjectNotFound:
       description: The route exists but the project does not
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestID'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
       content:
         application/json:
           schema:
@@ -171,6 +289,9 @@ components:
           example: {error: {code: project_not_found, message: Project not found}}
     RouteNotFound:
       description: No API route matches the path
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestID'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
       content:
         application/json:
           schema:
@@ -179,6 +300,8 @@ components:
     MethodNotAllowed:
       description: Only GET and HEAD are supported on this path
       headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestID'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
         Allow:
           required: true
           schema: {type: string, const: 'GET, HEAD'}
@@ -187,6 +310,37 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
           example: {error: {code: method_not_allowed, message: Method not allowed}}
+    RateLimited:
+      description: The process-wide request budget was exhausted
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestID'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example: {error: {code: rate_limited, message: Too many requests}}
+    InternalError:
+      description: The handler failed without exposing internal details
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestID'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example: {error: {code: internal_error, message: Internal server error}}
+    RequestTimeout:
+      description: The request processing deadline expired
+      headers:
+        X-Request-ID: {$ref: '#/components/headers/RequestID'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example: {error: {code: request_timeout, message: Request timed out}}
   schemas:
     Text:
       type: string
@@ -348,5 +502,5 @@ components:
           additionalProperties: false
           required: [code, message]
           properties:
-            code: {type: string, enum: [project_not_found, route_not_found, method_not_allowed]}
+            code: {type: string, enum: [project_not_found, route_not_found, method_not_allowed, rate_limited, internal_error, request_timeout]}
             message: {$ref: '#/components/schemas/Text'}

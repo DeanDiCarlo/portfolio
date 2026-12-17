@@ -4,6 +4,7 @@
 
 - Extract the shared Go Observatory snapshot logic without changing the CLI or generated data.
 - Add a local, read-only Observatory REST API and its OpenAPI contract. It serves the tracked snapshot without a database or changes to the static site.
+- Add API request IDs, sanitized logs, deadlines, panic recovery, a local rate limit, conditional caching for public reads, and graceful shutdown.
 
 ## 1.1.0 - 2026-12-17
 

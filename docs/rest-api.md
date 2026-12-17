@@ -21,6 +21,8 @@ The request sends an HTTP method and a path. The server responds with an HTTP st
 ```http
 HTTP/1.1 200 OK
 Content-Type: application/json
+Cache-Control: no-store
+X-Request-ID: 0123456789abcdef0123456789abcdef
 
 {"slug":"finsight","status":"not_monitored"}
 ```
@@ -39,10 +41,29 @@ Content-Type: application/json
 
 `completion: null` means no reviewed score; `0` means a reviewed scope with no completed weight. `asOf` is the newest note date, or `""` when there are no notes. See [OpenAPI 3.1](../api/openapi.yaml) for response schemas, field requirements, and examples.
 
+## Request lifecycle
+
+- The server generates a fresh `X-Request-ID` rather than trusting one sent by the client. Match it to `request_id` in the JSON log on stderr. Each request logs a route template or `unmatched`, `GET`, `HEAD`, or `OTHER`, the response status, elapsed milliseconds, and the outcome. It does not log IP addresses, raw paths, queries, headers, or panic values.
+- The local request budget starts at 60 and refills at 30 per second. Requests beyond it get JSON `429 rate_limited` and `Retry-After: 1`. The budget is shared across one API process, including readiness requests, not allocated by user or IP.
+- The handler gets a two-second context deadline. A handler panic returns JSON `500 internal_error`; an elapsed deadline returns JSON `503 request_timeout`. Partial output is discarded in both cases. Client cancellation stops the response and is logged as `canceled` with status `0`. A deadline cannot forcibly stop handler code that ignores its context. This API buffers small snapshot responses and does not read request bodies or stream content.
+- HTTP connection limits are 5 seconds for headers, 10 seconds for reads, 5 seconds for writes, and 60 seconds for idle keepalive. Those limits can close a connection without a JSON response. `SIGINT` or `SIGTERM` stops accepting connections and allows up to five seconds for active requests before forcing a close.
+
+### Revalidate a cached response
+
+Successful reads of the project list, one project, project progress, and activity return `Cache-Control: public, max-age=60` and a versioned `ETag` based on the JSON bytes. Readiness, project health, history, and all errors use `no-store`. A cache can replay an earlier origin request ID; it is not an ID for a fresh cache hit.
+
+```sh
+url=http://127.0.0.1:8080/api/v1/projects
+etag=$(curl -fsSI "$url" | awk 'tolower($1) == "etag:" { sub(/\r$/, "", $2); print $2 }')
+curl -i -H "If-None-Match: $etag" "$url"
+```
+
+An unchanged representation returns `304 Not Modified` with its `ETag` and cache headers but no body or `Content-Type`. A nonmatching tag returns the normal `200` response. `If-None-Match` supports tag lists, weak tags (`W/`), and `*`; `HEAD` follows the same conditional rules with no body.
+
 ## From source to response
 
 1. Typed metadata in [MDX and the portfolio entry](../lib/projects.ts) is validated and projected into public fields. The [Observatory CLI `main.go`](../go/cmd/observatory/main.go) reads that manifest and writes the tracked [static snapshot](../generated/observatory.json) via `npm run observatory`.
 2. The [shared Observatory package](../go/internal/observatory/snapshot.go) is importable Go code, not a program: it owns the types, scoring, and ordering. The [API `main.go`](../go/cmd/api/main.go) is a separate executable. It validates the snapshot once at startup, closes the file, and starts the server.
-3. A Go `ServeMux` matches the request. The handler reads the slug from `r.PathValue("slug")`, finds the in-memory project, and encodes the response as JSON. No database, outbound network calls, or request-time writes are involved. Regenerate the snapshot and restart the server to pick up changes.
+3. The [request middleware](../go/internal/api/middleware.go) sets the ID, deadline, and budget. A Go `ServeMux` matches the request. The handler reads the slug from `r.PathValue("slug")`, finds the in-memory project, and encodes the response as JSON. Middleware finalizes the cache headers and logs the result. No database, outbound network calls, or request-time data writes are involved. Regenerate the snapshot and restart the server to pick up changes.
 
-From the repository root, run `go -C go test ./...` for loader and HTTP tests and `go -C go vet ./...` for static checks. `npm run observatory && git diff --exit-code -- generated/observatory.json` checks that the service and tests did not change the generator output.
+From the repository root, run `go -C go test ./...` for loader and HTTP tests, `go -C go vet ./...` for static checks, and `go -C go test -race ./internal/api ./cmd/api` for request and shutdown concurrency checks. `npm run observatory && git diff --exit-code -- generated/observatory.json` checks that the service and tests did not change the generator output.

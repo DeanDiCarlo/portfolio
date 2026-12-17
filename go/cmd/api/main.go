@@ -1,10 +1,15 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"flag"
-	"log"
+	"log/slog"
+	"net"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/DeanDiCarlo/portfolio/go/internal/api"
@@ -15,23 +20,61 @@ func main() {
 	path := flag.String("snapshot", "../generated/observatory.json", "path to the public snapshot")
 	flag.Parse()
 
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
 	file, err := os.Open(*path)
 	if err != nil {
-		log.Fatal(err)
+		slog.Error("open snapshot", "error", err)
+		os.Exit(1)
 	}
 	snapshot, loadErr := api.LoadSnapshot(file)
 	closeErr := file.Close()
 	if loadErr != nil {
-		log.Fatalf("load %s: %v", *path, loadErr)
+		slog.Error("load snapshot", "error", loadErr)
+		os.Exit(1)
 	}
 	if closeErr != nil {
-		log.Fatalf("close %s: %v", *path, closeErr)
+		slog.Error("close snapshot", "error", closeErr)
+		os.Exit(1)
 	}
 
 	server := &http.Server{
 		Addr: *addr, Handler: api.NewHandler(snapshot),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       10 * time.Second,
+		WriteTimeout:      5 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
-	log.Printf("Observatory API listening on http://%s", *addr)
-	log.Fatal(server.ListenAndServe())
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	ln, err := net.Listen("tcp", *addr)
+	if err != nil {
+		slog.Error("listen", "error", err)
+		os.Exit(1)
+	}
+	slog.Info("Observatory API listening", "address", ln.Addr().String())
+	if err := serve(ctx, server, ln, 5*time.Second); err != nil {
+		slog.Error("serve API", "error", err)
+		os.Exit(1)
+	}
+}
+
+func serve(ctx context.Context, server *http.Server, ln net.Listener, grace time.Duration) error {
+	done := make(chan error, 1)
+	go func() { done <- server.Serve(ln) }()
+	select {
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+	}
+	shutdown, cancel := context.WithTimeout(context.Background(), grace)
+	defer cancel()
+	if err := server.Shutdown(shutdown); err != nil {
+		_ = server.Close()
+		return err
+	}
+	err := <-done
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
 }
