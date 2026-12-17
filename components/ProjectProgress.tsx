@@ -1,0 +1,43 @@
+import type { ObservatoryProject } from "@/lib/observatory";
+
+const statuses = {
+  complete: "Complete",
+  "in-progress": "In progress",
+  pending: "Pending",
+  blocked: "Blocked",
+};
+
+export function ProjectProgress({ project }: { project: ObservatoryProject }) {
+  const { blocker, completion, frozen, nextMilestone, progress, title } = project;
+  return (
+    <div className="progress-panel">
+      <p className="label progress-label">
+        {frozen && <span>Frozen scope / </span>}
+        {completion === null ? "Scope not scored" : `${completion}% of reviewed scope`}
+      </p>
+      {completion !== null && (
+        <progress aria-label={`${title} reviewed scope completion`} max={100} value={completion} />
+      )}
+      {nextMilestone && <p><strong>Next:</strong> {nextMilestone}</p>}
+      {!progress && blocker && <p><strong>Blocker:</strong> {blocker}</p>}
+      {progress && (
+        <details className="progress-details">
+          <summary aria-label={`Milestone evidence for ${title}`}>Milestone evidence</summary>
+          <p className="label">Scope / Version {progress.version}</p>
+          <p>{progress.scope}{progress.reason ? ` (${progress.reason})` : ""}</p>
+          {frozen && <p>This is historical scope, not an active roadmap.</p>}
+          {blocker && <p><strong>Blocker:</strong> {blocker}</p>}
+          <ul className="milestone-list">
+            {progress.milestones.map((milestone, index) => (
+              <li key={`${index}-${milestone.name}`}>
+                <span className="label">{statuses[milestone.status]}{milestone.weight !== undefined && ` / ${milestone.weight}% weight`}</span>
+                <strong>{milestone.name}</strong>
+                {milestone.evidence && <p>{milestone.evidence}</p>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
