@@ -56,7 +56,7 @@ Future optional local Compose: Next.js, Go, Postgres, Grafana, OpenTelemetry Col
 
 ### API contract sketch
 
-All paths below are under `/api/v1`. The [Phase 3 sequence](docs/phase-3.md) now has the seven read-only project, activity, and readiness routes implemented locally on the Step 2 branch. The [OpenAPI contract](api/openapi.yaml) specifies the responses; see the [REST walkthrough](docs/rest-api.md) for startup and examples. The API loads the tracked snapshot once. Project health is `not_monitored` and history is `unavailable` until later phases. Monitoring, inspection, persistence, and writes are deferred; the static site does not depend on the API.
+All paths below are under `/api/v1`. The seven read-only project, activity, and readiness routes are merged; the [Phase 3 Step 3 middleware](docs/phase-3.md) is implemented locally pending review. The [OpenAPI contract](api/openapi.yaml) specifies the responses; see the [REST walkthrough](docs/rest-api.md) for startup and examples. The API loads the tracked snapshot once. Project health is `not_monitored` and history is `unavailable` until later phases. Monitoring, inspection, persistence, and writes are deferred; the static site does not depend on the API.
 
 | Method | Path | Response or purpose |
 | --- | --- | --- |
@@ -72,7 +72,9 @@ All paths below are under `/api/v1`. The [Phase 3 sequence](docs/phase-3.md) now
 | POST | `/events` | Consent-gated private analytics ingestion |
 | POST | `/introductions` | Separate voluntary introduction; no analytics consent required |
 
-Use request IDs, sanitized structured `slog` fields, panic recovery, context deadlines, rate limits, and bounded body sizes. Return a consistent 404 for unknown slugs. Use versioned ETags and bounded caching for public project reads; health freshness must survive cache age. Set `Cache-Control: no-store` on inspection, event, introduction, and private dashboard responses. Never log raw event payloads, identifying request data, or sensitive URLs.
+Step 3 generates request IDs, logs only a bounded method and route template with status, duration, and outcome, and buffers the public snapshot response so panic recovery and a two-second deadline can discard incomplete output. A single in-process token bucket starts with a burst of 60 and refills at 30 requests per second. It keeps no per-client state and is not a production traffic-control design. The local server drains active requests for up to five seconds on shutdown.
+
+Only successful project list, detail, progress, and activity reads are publicly cacheable, for up to 60 seconds with a versioned content ETag. Readiness, project health, history, and errors are `no-store`. Future body-bearing endpoints need explicit body size limits. Inspection, event, introduction, and private dashboard responses must remain `no-store`. Never log raw payloads, identifying request data, or sensitive URLs.
 
 ### Private observability
 

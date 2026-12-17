@@ -2,8 +2,10 @@ package api
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"path"
+	"time"
 
 	"github.com/DeanDiCarlo/portfolio/go/internal/observatory"
 )
@@ -42,6 +44,10 @@ type errorDetail struct {
 
 // NewHandler exposes a validated snapshot as read-only resources.
 func NewHandler(s observatory.Snapshot) http.Handler {
+	return lifecycle(routes(s), slog.Default(), 2*time.Second, &limiter{})
+}
+
+func routes(s observatory.Snapshot) http.Handler {
 	projects := make(map[string]observatory.ScoredProject, len(s.Projects))
 	summaries := make([]projectSummary, 0, len(s.Projects))
 	for _, p := range s.Projects {
