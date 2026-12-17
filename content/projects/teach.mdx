@@ -10,16 +10,23 @@ role: Technology & Strategy Consultant, technical lead
 collaborators: 1902 Consulting and TEACh Cincinnati
 progress:
   scope: Student-support workflows and an authorized staff deployment
-  version: 1
-  reviewed: false
+  version: 2
+  reviewed: true
+  reason: Weigh the offline MVP separately from staff validation, authorized integration, and deployment.
   milestones:
     - name: Package the offline synthetic MVP
       status: complete
       evidence: The Docker Compose demo uses synthetic records and mock inference and can show a cited finding or evidence gap.
+      weight: 55
     - name: Validate staff workflows and source needs
       status: pending
-    - name: Verify an authorized deployment with staff
+      weight: 10
+    - name: Verify authorized integration and access controls
       status: pending
+      weight: 15
+    - name: Verify authorized deployment and complete staff handoff
+      status: pending
+      weight: 20
 blocker: Any work with live systems or records needs separate authorization.
 nextMilestone: Validate priority workflows and source requirements with staff.
 activity:

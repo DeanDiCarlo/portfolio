@@ -7,11 +7,16 @@ summary: A browser-based coastal saltwater intrusion explorer with a Python refe
 stack: [Python, TypeScript, PyTorch]
 links: [{label: Halocline, url: 'https://www.haloclinemap.com/'}]
 progress:
-  scope: Historical coastal intrusion explorer and synthetic benchmarking
-  version: 1
-  reviewed: false
+  scope: Original coastal saltwater intrusion explorer scope at archival
+  version: 2
+  reviewed: true
+  reason: Weigh the documented explorer and synthetic benchmarks against the original scope, without counting them as field validation.
   milestones:
     - name: Document the original explorer and synthetic evaluation
       status: complete
       evidence: The archived project used a Python reference, TypeScript parity fixtures, and a PyTorch surrogate, without field validation.
+      weight: 65
+    - name: Remaining original scope at archival
+      status: pending
+      weight: 35
 ---

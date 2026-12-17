@@ -3,29 +3,156 @@
   "title": "Portfolio",
   "stage": "In development",
   "progress": {
-    "scope": "Reviewed static release and verified public deployment",
-    "version": 1,
-    "reviewed": false,
+    "scope": "Publicly deployed engineering platform with observability, project monitoring, request inspection, and privacy controls",
+    "version": 2,
+    "reviewed": true,
+    "reason": "Expand the static release scope to account for the full platform and weigh local foundations separately from public deployment and later capabilities.",
     "milestones": [
       {
-        "name": "Complete and verify the local static site",
+        "name": "Build the Next.js site and validate project MDX",
         "status": "complete",
-        "evidence": "The local production build verified four case-study routes, two archive summaries, and resume delivery."
+        "weight": 5,
+        "evidence": "The production build renders trusted local MDX after strict frontmatter validation."
       },
       {
-        "name": "Publish the portfolio source",
+        "name": "Build the notebook, case studies, and artwork",
         "status": "complete",
-        "evidence": "The portfolio source is public in the GitHub repository."
+        "weight": 7,
+        "evidence": "The local production build verified four case-study routes, two archive summaries, and resume delivery. The notebook includes original SVG diagrams."
       },
       {
-        "name": "Verify the public site deployment",
-        "status": "pending"
+        "name": "Publish the source and establish CI and source releases",
+        "status": "complete",
+        "weight": 4,
+        "evidence": "The GitHub repository is public, main CI passed, and v1.1.0 is the latest source release."
+      },
+      {
+        "name": "Make the Observatory snapshot reproducible",
+        "status": "complete",
+        "weight": 6,
+        "evidence": "The offline Go CLI generates the tracked snapshot and CI rejects stale bytes."
+      },
+      {
+        "name": "Share the Go scoring logic and expose seven local reads",
+        "status": "complete",
+        "weight": 6,
+        "evidence": "PRs #3 and #4 share the Observatory logic and verify seven read-only responses against the OpenAPI contract on loopback."
+      },
+      {
+        "name": "Add request middleware and verify reliability behavior",
+        "status": "complete",
+        "weight": 5,
+        "evidence": "The local API tests cover safe logs, recovery, deadlines, cancellation, cache revalidation, rate limits, and shutdown."
+      },
+      {
+        "name": "Add the optional PostgreSQL history importer",
+        "status": "complete",
+        "weight": 4,
+        "evidence": "PR #8 verified local imports, safe reruns, conflict rollback, and read isolation with PostgreSQL 17."
+      },
+      {
+        "name": "Add optional import history with snapshot fallback",
+        "status": "complete",
+        "weight": 3,
+        "evidence": "PR #9 verified on-demand loopback history and a readable snapshot without the API or JavaScript."
+      },
+      {
+        "name": "Refine the visual design and interactions",
+        "status": "pending",
+        "weight": 8
+      },
+      {
+        "name": "Evaluate hosting and verify the approved public URL",
+        "status": "pending",
+        "weight": 7
+      },
+      {
+        "name": "Instrument the platform with OpenTelemetry",
+        "status": "pending",
+        "weight": 7
+      },
+      {
+        "name": "Verify private dashboards and alerts",
+        "status": "pending",
+        "weight": 6
+      },
+      {
+        "name": "Verify monitoring of approved project targets",
+        "status": "pending",
+        "weight": 6
+      },
+      {
+        "name": "Build and verify the recorded Inspector",
+        "status": "pending",
+        "weight": 7
+      },
+      {
+        "name": "Verify isolated live inspection",
+        "status": "pending",
+        "weight": 5
+      },
+      {
+        "name": "Implement and verify privacy controls",
+        "status": "pending",
+        "weight": 5
+      },
+      {
+        "name": "Verify accessibility, performance, and reliability",
+        "status": "pending",
+        "weight": 5
+      },
+      {
+        "name": "Publish the platform case study",
+        "status": "pending",
+        "weight": 4
       }
     ]
   },
-  "blocker": "The site is not deployed to Vercel.",
-  "nextMilestone": "After approval, verify the site at its public URL.",
+  "blocker": "Public deployment is pending approval.",
+  "nextMilestone": "Refine the visual design and interactions, and evaluate hosting options.",
   "activity": [
+    {
+      "date": "2026-12-17",
+      "category": "Verification",
+      "title": "Verified optional history and snapshot fallback in PR #9",
+      "detail": "The Observatory can show local import history on demand while milestone evidence remains readable without the API or JavaScript."
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Verification",
+      "title": "Distinguished cancellation from timeout in PR #10",
+      "detail": "The API records cancellations separately from deadlines and keeps safe route templates in interrupted and rate-limited logs."
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Added local PostgreSQL history in PR #8",
+      "detail": "The offline importer preserves prior scope estimates by source revision, and the snapshot reads continue without the database."
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Added API request middleware in PR #7",
+      "detail": "Request IDs and bounded logs help diagnose failures, while deadlines, rate limits, and cache revalidation bound local request work."
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Added the local read API in PR #4",
+      "detail": "Seven read-only endpoints expose the same public snapshot and distinguish API readiness from project health."
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Architecture",
+      "title": "Shared the Observatory logic in PR #3",
+      "detail": "The generator and local API use one Go domain for validation, scoring, and ordering without changing the generated bytes."
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Released the static Observatory in v1.1.0",
+      "detail": "The source release gives readers a reproducible project index and engineering log without requiring a running backend."
+    },
     {
       "date": "2026-12-17",
       "category": "Implementation",
