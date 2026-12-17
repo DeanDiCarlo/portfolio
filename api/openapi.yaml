@@ -183,7 +183,7 @@ paths:
       summary: Read a project's history availability
       responses:
         '200':
-          description: History is unavailable, not an observed empty list
+          description: Up to 50 imported revisions, newest import first. An unavailable history is not an observed empty list.
           headers:
             X-Request-ID: {$ref: '#/components/headers/RequestID'}
             Cache-Control: {$ref: '#/components/headers/NoStore'}
@@ -191,7 +191,11 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectHistory'
-              example: {slug: finsight, status: unavailable, history: null}
+              examples:
+                unavailable:
+                  value: {slug: finsight, status: unavailable, history: null}
+                empty:
+                  value: {slug: finsight, status: available, history: []}
         '404':
           $ref: '#/components/responses/ProjectNotFound'
         '405':
@@ -471,8 +475,35 @@ components:
       required: [slug, status, history]
       properties:
         slug: {$ref: '#/components/schemas/Slug'}
-        status: {type: string, const: unavailable}
-        history: {type: 'null'}
+        status: {type: string}
+        history: {}
+      oneOf:
+        - properties:
+            status: {const: unavailable}
+            history: {type: 'null'}
+        - properties:
+            status: {const: available}
+            history:
+              type: array
+              maxItems: 50
+              items: {$ref: '#/components/schemas/HistoryEntry'}
+    HistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [sourceRevision, importedAt, stage, scopeVersion, completion, frozen]
+      properties:
+        sourceRevision: {type: string, pattern: '^[0-9a-f]{40}$'}
+        importedAt:
+          type: string
+          format: date-time
+          description: UTC database import time, not the commit time
+        stage: {$ref: '#/components/schemas/Stage'}
+        scopeVersion:
+          anyOf:
+            - $ref: '#/components/schemas/ScopeVersion'
+            - type: 'null'
+        completion: {$ref: '#/components/schemas/Completion'}
+        frozen: {type: boolean}
     ActivityList:
       type: object
       additionalProperties: false

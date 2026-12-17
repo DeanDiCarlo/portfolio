@@ -1,12 +1,14 @@
 package api
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
 	"path"
 	"time"
 
+	"github.com/DeanDiCarlo/portfolio/go/internal/history"
 	"github.com/DeanDiCarlo/portfolio/go/internal/observatory"
 )
 
@@ -42,12 +44,18 @@ type errorDetail struct {
 	Message string `json:"message"`
 }
 
+type HistoryReader func(context.Context, string) ([]history.Entry, error)
+
 // NewHandler exposes a validated snapshot as read-only resources.
 func NewHandler(s observatory.Snapshot) http.Handler {
-	return lifecycle(routes(s), slog.Default(), 2*time.Second, &limiter{})
+	return NewHandlerWithHistory(s, nil)
 }
 
-func routes(s observatory.Snapshot) http.Handler {
+func NewHandlerWithHistory(s observatory.Snapshot, list HistoryReader) http.Handler {
+	return lifecycle(routes(s, list), slog.Default(), 2*time.Second, &limiter{})
+}
+
+func routes(s observatory.Snapshot, list HistoryReader) http.Handler {
 	projects := make(map[string]observatory.ScoredProject, len(s.Projects))
 	summaries := make([]projectSummary, 0, len(s.Projects))
 	for _, p := range s.Projects {
@@ -73,14 +81,14 @@ func routes(s observatory.Snapshot) http.Handler {
 			reply(w, r)
 		})
 	}
-	withProject := func(reply func(http.ResponseWriter, observatory.ScoredProject)) http.HandlerFunc {
+	withProject := func(reply func(http.ResponseWriter, *http.Request, observatory.ScoredProject)) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			p, found := projects[r.PathValue("slug")]
 			if !found {
 				writeError(w, http.StatusNotFound, "project_not_found", "Project not found")
 				return
 			}
-			reply(w, p)
+			reply(w, r, p)
 		}
 	}
 
@@ -93,23 +101,35 @@ func routes(s observatory.Snapshot) http.Handler {
 			Projects []projectSummary `json:"projects"`
 		}{s.AsOf, summaries})
 	})
-	read("/projects/{slug}", withProject(func(w http.ResponseWriter, p observatory.ScoredProject) {
+	read("/projects/{slug}", withProject(func(w http.ResponseWriter, _ *http.Request, p observatory.ScoredProject) {
 		writeJSON(w, http.StatusOK, p)
 	}))
-	read("/projects/{slug}/progress", withProject(func(w http.ResponseWriter, p observatory.ScoredProject) {
+	read("/projects/{slug}/progress", withProject(func(w http.ResponseWriter, _ *http.Request, p observatory.ScoredProject) {
 		writeJSON(w, http.StatusOK, projectProgress{
 			Slug: p.Slug, Progress: p.Progress, Completion: p.Completion, Frozen: p.Frozen,
 			Blocker: p.Blocker, NextMilestone: p.NextMilestone,
 		})
 	}))
-	read("/projects/{slug}/health", withProject(func(w http.ResponseWriter, p observatory.ScoredProject) {
+	read("/projects/{slug}/health", withProject(func(w http.ResponseWriter, _ *http.Request, p observatory.ScoredProject) {
 		writeJSON(w, http.StatusOK, projectStatus{Slug: p.Slug, Status: "not_monitored"})
 	}))
-	read("/projects/{slug}/history", withProject(func(w http.ResponseWriter, p observatory.ScoredProject) {
+	read("/projects/{slug}/history", withProject(func(w http.ResponseWriter, r *http.Request, p observatory.ScoredProject) {
+		status := "unavailable"
+		var entries []history.Entry
+		if list != nil {
+			ctx, cancel := context.WithTimeout(r.Context(), 750*time.Millisecond)
+			defer cancel()
+			if records, err := list(ctx, p.Slug); err == nil && ctx.Err() == nil {
+				status, entries = "available", records
+				if entries == nil {
+					entries = []history.Entry{}
+				}
+			}
+		}
 		writeJSON(w, http.StatusOK, struct {
 			projectStatus
-			History any `json:"history"`
-		}{projectStatus: projectStatus{Slug: p.Slug, Status: "unavailable"}})
+			History []history.Entry `json:"history"`
+		}{projectStatus{Slug: p.Slug, Status: status}, entries})
 	}))
 	read("/activity", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, struct {

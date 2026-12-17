@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/DeanDiCarlo/portfolio/go/internal/api"
+	"github.com/DeanDiCarlo/portfolio/go/internal/history"
 )
 
 func main() {
@@ -37,15 +38,28 @@ func main() {
 		os.Exit(1)
 	}
 
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	var list api.HistoryReader
+	if url := os.Getenv("OBSERVATORY_HISTORY_URL"); url != "" {
+		pool, err := history.Open(ctx, url)
+		if err != nil {
+			slog.Warn("invalid PostgreSQL history configuration; history unavailable")
+		} else {
+			defer pool.Close()
+			list = func(ctx context.Context, slug string) ([]history.Entry, error) {
+				return history.List(ctx, pool, slug)
+			}
+		}
+	}
+
 	server := &http.Server{
-		Addr: *addr, Handler: api.NewHandler(snapshot),
+		Addr: *addr, Handler: api.NewHandlerWithHistory(snapshot, list),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 	ln, err := net.Listen("tcp", *addr)
 	if err != nil {
 		slog.Error("listen", "error", err)

@@ -36,10 +36,16 @@ X-Request-ID: 0123456789abcdef0123456789abcdef
 | `/projects/{slug}` | One project and its recorded scope |
 | `/projects/{slug}/progress` | Scope evidence, completion, and any blocker or next milestone |
 | `/projects/{slug}/health` | Explicitly not monitored |
-| `/projects/{slug}/history` | Explicitly unavailable (`history: null`), not a known empty history |
+| `/projects/{slug}/history` | Optional local history for a known project, newest import first |
 | `/activity` | Curated engineering notes and their latest date |
 
 `completion: null` means no reviewed score; `0` means a reviewed scope with no completed weight. `asOf` is the newest note date, or `""` when there are no notes. See [OpenAPI 3.1](../api/openapi.yaml) for response schemas, field requirements, and examples.
+
+## Optional project history
+
+Follow the [local PostgreSQL walkthrough](postgres.md) to import a committed snapshot and enable history on the API. A successful read returns `200` with `status: "available"` and up to 50 entries, or `history: []` when the project has no imports. Each entry contains the source revision, UTC import time, stage, nullable scope version and completion, and frozen flag. Import time is not commit time.
+
+Without configuration, or if the read fails or exceeds 750 ms, the same route returns `200`, `status: "unavailable"`, and `history: null`. Neither state is cached. Unknown project slugs return `404` without querying PostgreSQL. Snapshot routes and API readiness work without the database.
 
 ## Request lifecycle
 
@@ -64,6 +70,6 @@ An unchanged representation returns `304 Not Modified` with its `ETag` and cache
 
 1. Typed metadata in [MDX and the portfolio entry](../lib/projects.ts) is validated and projected into public fields. The [Observatory CLI `main.go`](../go/cmd/observatory/main.go) reads that manifest and writes the tracked [static snapshot](../generated/observatory.json) via `npm run observatory`.
 2. The [shared Observatory package](../go/internal/observatory/snapshot.go) is importable Go code, not a program: it owns the types, scoring, and ordering. The [API `main.go`](../go/cmd/api/main.go) is a separate executable. It validates the snapshot once at startup, closes the file, and starts the server.
-3. The [request middleware](../go/internal/api/middleware.go) sets the ID, deadline, and budget. A Go `ServeMux` matches the request. The handler reads the slug from `r.PathValue("slug")`, finds the in-memory project, and encodes the response as JSON. Middleware finalizes the cache headers and logs the result. No database, outbound network calls, or request-time data writes are involved. Regenerate the snapshot and restart the server to pick up changes.
+3. The [request middleware](../go/internal/api/middleware.go) sets the ID, deadline, and budget. A Go `ServeMux` matches the request. The handler reads the slug from `r.PathValue("slug")`, finds the in-memory project, and encodes the response as JSON. Only a configured history read queries the local database; no request writes data. Middleware finalizes the cache headers and logs the result. Regenerate the snapshot and restart the server to pick up snapshot changes.
 
 From the repository root, run `go -C go test ./...` for loader and HTTP tests, `go -C go vet ./...` for static checks, and `go -C go test -race ./internal/api ./cmd/api` for request and shutdown concurrency checks. `npm run observatory && git diff --exit-code -- generated/observatory.json` checks that the service and tests did not change the generator output.
