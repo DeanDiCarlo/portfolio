@@ -1,6 +1,6 @@
 # Phase 3 handoff
 
-**Current checkpoint:** All five steps are complete. Step 1 merged in PR #3 (`cf856ec`), Step 2 in PR #4 (`7a02e17`), Step 3 in PR #7 (`60b59e9`), and Step 4 in PR #8 (`9abdebf`). Step 5 merged in PR #9 (`c9de3aa`), after PR #10 (`bab05bb`) refined cancellation and logging. [Main CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50125035868). See the [optional Observatory preview](observatory.md#optional-import-history), [PostgreSQL walkthrough](postgres.md), [REST walkthrough](rest-api.md), and [OpenAPI contract](../api/openapi.yaml). The default site is snapshot-only; optional history is a loopback preview. Next: visual refinement and hosting evaluation. Deployment, provider use, and release all require separate approval.
+**Current checkpoint:** All five steps are complete. Step 1 merged in PR #3 (`cf856ec`), Step 2 in PR #4 (`7a02e17`), Step 3 in PR #7 (`60b59e9`), and Step 4 in PR #8 (`9abdebf`). Step 5 merged in PR #9 (`c9de3aa`), after PR #10 (`bab05bb`) refined cancellation and logging. PR #11 (`f761879`) closed Phase 3 with reviewed estimates, and [post-merge CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50155574304). See the [optional Observatory preview](observatory.md#optional-import-history), [PostgreSQL walkthrough](postgres.md), [REST walkthrough](rest-api.md), and [OpenAPI contract](../api/openapi.yaml). The default site is snapshot-only; optional history is a loopback preview. Next: visual refinement and hosting evaluation. Deployment, provider use, and release all require separate approval.
 
 **Step 1 evidence:** Both Go packages passed tests and vet; snapshot regeneration produced no diff. **Step 2 evidence:** Go tests and vet passed, and snapshot regeneration produced no diff. The seven successful responses, both JSON 404s, and a JSON 405 matched OpenAPI on loopback. **Step 3 coverage:** Tests exercise request IDs and log redaction, cache eligibility and revalidation, recovery, deadlines, cancellation, rate limits, and shutdown.
 
@@ -13,7 +13,7 @@
 
 **Estimate closeout:** Reviewed estimates add only the weights of complete milestones. They do not measure project health or adoption. FinSight remains at v1; the other six entries move to v2. Halocline's remaining 35% and Muto's remaining 10% describe unfinished original scope, not active work or specific missing features. See the [Observatory scoring notes](observatory.md#scope-estimates).
 
-**Release status:** [v1.1.0](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0), dated 2026-12-17 UTC, remains the latest source release. The [unreleased changes](../CHANGELOG.md#unreleased) target `v1.2.0`; that is not a release or deployment claim. The site has not been publicly deployed.
+**Release status:** See the [v1.2.0 changelog](../CHANGELOG.md#120) for the Phase 3 source changes and [GitHub releases](https://github.com/DeanDiCarlo/portfolio/releases) for publication status. The site has not been publicly deployed.
 
 ## Sources of truth and decision
 

@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-Target: `v1.2.0` source release, pending approval. This is not a deployment.
+## 1.2.0
+
+[Compare changes](https://github.com/DeanDiCarlo/portfolio/compare/v1.1.0...f761879). This is a source milestone, not a deployment.
 
 - Add a Home portrait and an About timeline and photo journal. Move the original wireframe wave to the end of Home.
 - Extract the shared Go Observatory snapshot logic without changing the CLI or generated data.
@@ -10,9 +12,9 @@ Target: `v1.2.0` source release, pending approval. This is not a deployment.
 - Add API request IDs, sanitized logs, deadlines, panic recovery, a local rate limit, conditional caching for public reads, and graceful shutdown.
 - Add optional local PostgreSQL project history with an offline, idempotent importer and a read-only API fallback.
 - Return a distinct `503 request_canceled` when possible and keep safe route templates in interrupted and rate-limited request logs.
-- Add opt-in, same-origin import history to the Observatory without changing the tracked snapshot or case studies.
+- Add opt-in, same-origin import history to the Observatory while keeping the tracked snapshot authoritative.
 - Check authored SVGs and the built inline home wave in CI.
-- Publish reviewed milestone estimates for all seven Observatory entries, with frozen unfinished scope for Halocline and Muto, and document the Phase 3 closeout.
+- Add reviewed milestone estimates for all seven Observatory entries, with frozen unfinished scope for Halocline and Muto. Validate milestone weights with Zod and document the Phase 3 closeout.
 
 ## 1.1.0 - 2026-12-17
 
