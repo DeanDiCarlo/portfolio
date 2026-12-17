@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.1.0 - Unreleased
+## Unreleased
+
+- Extract the shared Go Observatory snapshot logic without changing the CLI or generated data.
+
+## 1.1.0 - 2026-12-17
+
+[GitHub source release](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0).
 
 - Add a static Project Observatory with milestone evidence, a filterable engineering log, and scope summaries on case studies. The portfolio tracks its own release milestones there without adding a case-study route.
 - Generate and verify a reproducible public snapshot with an offline Go CLI. Only the reviewed FinSight study has a completion score.

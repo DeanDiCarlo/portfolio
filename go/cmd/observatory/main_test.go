@@ -5,55 +5,9 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/DeanDiCarlo/portfolio/go/internal/observatory"
 )
-
-func intp(n int) *int { return &n }
-
-func TestCompletion(t *testing.T) {
-	complete := Milestone{Name: "Study", Status: "complete", Evidence: "Public report", Weight: intp(40)}
-	working := Milestone{Name: "Review", Status: "in-progress", Weight: intp(60)}
-	scored := func(milestones ...Milestone) *Progress {
-		return &Progress{Scope: "Release", Version: 1, Reviewed: true, Milestones: milestones}
-	}
-	for _, tc := range []struct {
-		name string
-		p    *Progress
-		want *int
-		err  string
-	}{
-		{name: "partial", p: scored(complete, working), want: intp(40)},
-		{name: "reviewed zero", p: scored(Milestone{Status: "blocked", Weight: intp(100)}), want: intp(0)},
-		{name: "absent"},
-		{name: "unreviewed", p: &Progress{Version: 1, Milestones: []Milestone{{Status: "complete", Evidence: "Report"}}}},
-		{name: "unreviewed weighted", p: &Progress{Version: 1, Milestones: []Milestone{complete}}, err: "unreviewed"},
-		{name: "missing weight", p: scored(Milestone{Status: "pending"}), err: "invalid weight"},
-		{name: "zero weight", p: scored(Milestone{Status: "pending", Weight: intp(0)}), err: "invalid weight"},
-		{name: "negative weight", p: scored(Milestone{Status: "pending", Weight: intp(-1)}), err: "invalid weight"},
-		{name: "large weight", p: scored(Milestone{Status: "pending", Weight: intp(101)}), err: "invalid weight"},
-		{name: "bad total", p: scored(complete), err: "weights must total"},
-		{name: "invalid status", p: scored(Milestone{Status: "paused", Weight: intp(100)}), err: "unknown status"},
-		{name: "no evidence", p: scored(Milestone{Status: "complete", Evidence: " ", Weight: intp(100)}), err: "missing evidence"},
-		{name: "invalid version", p: &Progress{}, err: "scope version"},
-		{name: "missing reason", p: &Progress{Version: 2, Reason: " "}, err: "missing reason"},
-		{name: "version with reason", p: &Progress{Version: 2, Reason: "New scope"}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			got, err := completion(tc.p)
-			if tc.err != "" {
-				if err == nil || !strings.Contains(err.Error(), tc.err) {
-					t.Fatalf("got error %v, want %q", err, tc.err)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatal(err)
-			}
-			if (got == nil) != (tc.want == nil) || (got != nil && *got != *tc.want) {
-				t.Fatalf("got %v, want %v", got, tc.want)
-			}
-		})
-	}
-}
 
 func TestSnapshot(t *testing.T) {
 	const manifest = `[
@@ -73,7 +27,7 @@ func TestSnapshot(t *testing.T) {
 	if !strings.Contains(first.String(), "\n  \"projects\"") || strings.Contains(first.String(), "\"activity\": []") {
 		t.Fatal("expected indented snapshot with notes")
 	}
-	var result Snapshot
+	var result observatory.Snapshot
 	if err := json.Unmarshal(first.Bytes(), &result); err != nil {
 		t.Fatal(err)
 	}
