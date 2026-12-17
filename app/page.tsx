@@ -1,4 +1,5 @@
 import { ArrowUpRight, Github, Linkedin, Mail } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArchiveLinks } from "@/components/ArchiveLinks";
 import { ProjectSummary } from "@/components/ProjectSummary";
@@ -35,7 +36,10 @@ export default function HomePage() {
             ))}
           </ul>
         </div>
-        <WaveEngraving />
+        <figure className="portrait-plate">
+          <Image src="/personal/dean.webp" width={768} height={809} alt="Dean DiCarlo" preload unoptimized />
+          <figcaption><Link href="/about">About me <ArrowUpRight size={14} aria-hidden="true" /></Link></figcaption>
+        </figure>
       </section>
 
       <section id="work" className="index-section" aria-labelledby="work-title">
@@ -107,6 +111,15 @@ export default function HomePage() {
           ))}
         </ul>
       </section>
+
+      <aside className="coast-note">
+        <div>
+          <p className="label">Huntington Beach / California</p>
+          <h2>Back to the coast.</h2>
+          <Link href="/about">Life outside work <ArrowUpRight size={14} aria-hidden="true" /></Link>
+        </div>
+        <WaveEngraving />
+      </aside>
     </>
   );
 }

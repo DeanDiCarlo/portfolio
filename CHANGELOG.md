@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a Home portrait and an About timeline and photo journal. Move the original wireframe wave to the end of Home.
 - Extract the shared Go Observatory snapshot logic without changing the CLI or generated data.
 - Add a local, read-only Observatory REST API and its OpenAPI contract. It serves the tracked snapshot without a database or changes to the static site.
 
