@@ -6,7 +6,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import * as runtime from "react/jsx-runtime";
 import { Decision } from "@/components/Decision";
+import { ProjectProgress } from "@/components/ProjectProgress";
 import { StageBadge } from "@/components/StageBadge";
+import { observatory } from "@/lib/observatory";
 import { getProjects } from "@/lib/projects";
 
 type RouteProps = { params: Promise<{ slug: string }> };
@@ -28,6 +30,7 @@ export async function generateMetadata({ params }: RouteProps): Promise<Metadata
 
 export default async function ProjectPage({ params }: RouteProps) {
   const project = findProject((await params).slug);
+  const progress = observatory.projects.find(({ slug }) => slug === project.slug);
   const { default: Content } = await evaluate(project.body, runtime);
 
   return (
@@ -59,6 +62,15 @@ export default async function ProjectPage({ params }: RouteProps) {
           <Image src={`/projects/${project.slug}.svg`} width={280} height={96} alt="" />
           <figcaption><span className="label">Fig. 01</span> {project.diagram}</figcaption>
         </figure>
+      )}
+      {progress && (
+        <section className="case-scope" aria-labelledby="case-scope-title">
+          <div>
+            <h2 id="case-scope-title">Project scope</h2>
+            <Link href={`/observatory#scope-${project.slug}`}>View in Observatory <ArrowUpRight size={14} aria-hidden="true" /></Link>
+          </div>
+          <ProjectProgress project={progress} />
+        </section>
       )}
       <div className="prose"><Content components={{ Decision }} /></div>
     </article>

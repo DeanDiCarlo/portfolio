@@ -25,6 +25,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go/go.mod
+          cache: false
+      - run: go test ./...
+        working-directory: go
+      - run: npm run observatory && git diff --exit-code -- generated/observatory.json
       - run: npm run lint
       - run: npx tsc --noEmit
       - run: npm run build

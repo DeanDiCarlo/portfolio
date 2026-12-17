@@ -17,7 +17,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
         <header className="shell site-header">
-          <Link className="brand" href="/">
+          <Link className="brand" href="/" aria-label="Dean DiCarlo">
             <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true">
               <rect width="36" height="36" rx="4" fill="#25251f" />
               <path d="M7.5 12h4a6 6 0 0 1 0 12h-4zm11 0h4a6 6 0 0 1 0 12h-4z" stroke="#f8f5ed" strokeWidth="1.45" />
@@ -27,6 +27,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </Link>
           <nav aria-label="Main">
             <Link href="/#work">Work</Link>
+            <Link href="/observatory">Observatory</Link>
             <Link href="/about">About</Link>
             <a href="/dean-dicarlo-general.pdf">Resume <ArrowUpRight size={14} aria-hidden="true" /></a>
           </nav>

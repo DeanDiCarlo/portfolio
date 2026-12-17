@@ -1,0 +1,215 @@
+{
+  "projects": [
+    {
+      "slug": "finsight",
+      "title": "FinSight",
+      "stage": "Completed Study",
+      "progress": {
+        "scope": "Documented FinSight research study",
+        "version": 1,
+        "reviewed": true,
+        "milestones": [
+          {
+            "name": "Evaluate and document the study",
+            "status": "complete",
+            "evidence": "The public study report documents the 425-company held-out comparison, the negative result, and the study limitations.",
+            "weight": 100
+          }
+        ]
+      },
+      "completion": 100,
+      "frozen": false
+    },
+    {
+      "slug": "redbrick",
+      "title": "RedBrick",
+      "stage": "In Staging",
+      "progress": {
+        "scope": "Replacement leasing site and production cutover",
+        "version": 1,
+        "reviewed": false,
+        "milestones": [
+          {
+            "name": "Verify the staging migration and adapter parity",
+            "status": "complete",
+            "evidence": "The staging catalogue reconciled 207 properties, and the PHP and TypeScript adapters matched exactly across 69 cases."
+          },
+          {
+            "name": "Obtain client sign-off and verify the production cutover",
+            "status": "pending"
+          }
+        ]
+      },
+      "blocker": "Staging evidence does not replace client review and sign-off.",
+      "nextMilestone": "Review the staged site with the client before any production cutover.",
+      "completion": null,
+      "frozen": false
+    },
+    {
+      "slug": "teach",
+      "title": "TEACh",
+      "stage": "Local MVP",
+      "progress": {
+        "scope": "Student-support workflows and an authorized staff deployment",
+        "version": 1,
+        "reviewed": false,
+        "milestones": [
+          {
+            "name": "Package the offline synthetic MVP",
+            "status": "complete",
+            "evidence": "The Docker Compose demo uses synthetic records and mock inference and can show a cited finding or evidence gap."
+          },
+          {
+            "name": "Validate staff workflows and source needs",
+            "status": "pending"
+          },
+          {
+            "name": "Verify an authorized deployment with staff",
+            "status": "pending"
+          }
+        ]
+      },
+      "blocker": "Any work with live systems or records needs separate authorization.",
+      "nextMilestone": "Validate priority workflows and source requirements with staff.",
+      "completion": null,
+      "frozen": false
+    },
+    {
+      "slug": "schneider-electric",
+      "title": "Schneider Electric",
+      "stage": "Discovery",
+      "progress": {
+        "scope": "Capstone deliverables and stakeholder acceptance",
+        "version": 1,
+        "reviewed": false,
+        "milestones": [
+          {
+            "name": "Define approved inputs and evaluation examples",
+            "status": "in-progress"
+          },
+          {
+            "name": "Deliver the capstone and obtain stakeholder acceptance",
+            "status": "pending"
+          }
+        ]
+      },
+      "blocker": "The team does not have production data access.",
+      "nextMilestone": "Agree on usable source materials, representative questions, and criteria for withholding guidance.",
+      "completion": null,
+      "frozen": false
+    },
+    {
+      "slug": "halocline",
+      "title": "Halocline",
+      "stage": "Archived",
+      "progress": {
+        "scope": "Historical coastal intrusion explorer and synthetic benchmarking",
+        "version": 1,
+        "reviewed": false,
+        "milestones": [
+          {
+            "name": "Document the original explorer and synthetic evaluation",
+            "status": "complete",
+            "evidence": "The archived project used a Python reference, TypeScript parity fixtures, and a PyTorch surrogate, without field validation."
+          }
+        ]
+      },
+      "completion": null,
+      "frozen": true
+    },
+    {
+      "slug": "muto",
+      "title": "Muto",
+      "stage": "Discontinued",
+      "progress": {
+        "scope": "Historical course-to-lab workflow",
+        "version": 1,
+        "reviewed": false,
+        "milestones": [
+          {
+            "name": "Build interactive labs and concept-tagged reviews",
+            "status": "complete",
+            "evidence": "The discontinued product could turn course materials into interactive labs with concept-tagged reviews."
+          }
+        ]
+      },
+      "completion": null,
+      "frozen": true
+    },
+    {
+      "slug": "portfolio",
+      "title": "Portfolio",
+      "stage": "In development",
+      "progress": {
+        "scope": "Reviewed static release and verified public deployment",
+        "version": 1,
+        "reviewed": false,
+        "milestones": [
+          {
+            "name": "Complete and verify the local static site",
+            "status": "complete",
+            "evidence": "The local production build verified four case-study routes, two archive summaries, and resume delivery."
+          },
+          {
+            "name": "Publish the portfolio source",
+            "status": "complete",
+            "evidence": "The portfolio source is public in the GitHub repository."
+          },
+          {
+            "name": "Verify the public site deployment",
+            "status": "pending"
+          }
+        ]
+      },
+      "blocker": "The site is not deployed to Vercel.",
+      "nextMilestone": "After approval, verify the site at its public URL.",
+      "completion": null,
+      "frozen": false
+    }
+  ],
+  "activity": [
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Released v1.0.0 on GitHub",
+      "detail": "The tag preserves the static notebook and its four case studies as a reproducible baseline before the Observatory. It is a source release, not a live deployment.",
+      "slug": "portfolio"
+    },
+    {
+      "date": "2026-12-16",
+      "category": "Architecture",
+      "title": "Documented the review workflow and Observatory direction",
+      "detail": "PR #1 established the proposed Observatory direction and made verification evidence and owner approval part of the review process.",
+      "slug": "portfolio"
+    },
+    {
+      "date": "2026-12-16",
+      "category": "Implementation",
+      "title": "Published the portfolio source",
+      "detail": "The code became public on GitHub. This did not deploy the site to Vercel.",
+      "slug": "portfolio"
+    },
+    {
+      "date": "2026-12-03",
+      "category": "Research",
+      "title": "Held-out findings documented",
+      "detail": "Reporting the negative result makes clear that the LLM reading did not add measurable lift over filing word statistics.",
+      "slug": "finsight"
+    },
+    {
+      "date": "2026-12-03",
+      "category": "Architecture",
+      "title": "Separated demo and production requirements",
+      "detail": "Documenting that boundary keeps a successful offline workflow from being mistaken for a live institutional integration.",
+      "slug": "teach"
+    },
+    {
+      "date": "2026-11-09",
+      "category": "Deployment",
+      "title": "Map markers reached staging",
+      "detail": "This was a staging deployment of map markers, not a production launch or client acceptance.",
+      "slug": "redbrick"
+    }
+  ],
+  "asOf": "2026-12-17"
+}

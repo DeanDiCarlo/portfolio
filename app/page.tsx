@@ -1,8 +1,10 @@
 import { ArrowUpRight, Github, Linkedin, Mail } from "lucide-react";
 import Link from "next/link";
+import { ArchiveLinks } from "@/components/ArchiveLinks";
 import { ProjectSummary } from "@/components/ProjectSummary";
 import { StageBadge } from "@/components/StageBadge";
 import { WaveEngraving } from "@/components/WaveEngraving";
+import { observatory } from "@/lib/observatory";
 import { getProjects } from "@/lib/projects";
 
 const contacts = [
@@ -44,6 +46,11 @@ export default function HomePage() {
         <ol className="project-list">
           {studies.map((project) => <ProjectSummary key={project.slug} project={project} />)}
         </ol>
+        <Link href="/observatory" className="observatory-callout">
+          <span className="signal" aria-hidden="true" />
+          Project Observatory <span className="callout-note">/ {observatory.projects.length} projects · {observatory.activity.length} engineering notes</span>
+          <ArrowUpRight size={15} aria-hidden="true" />
+        </Link>
       </section>
 
       <section className="index-section secondary" aria-labelledby="progress-title">
@@ -92,7 +99,10 @@ export default function HomePage() {
             <li key={project.slug}>
               <span className="label row-number" aria-hidden="true">{String(project.order).padStart(2, "0")}</span>
               <div className="project-summary-heading"><h3>{project.title}</h3><StageBadge stage={project.stage} /></div>
-              <p>{project.summary}</p>
+              <div className="archive-copy">
+                <p>{project.summary}</p>
+                <ArchiveLinks project={project} />
+              </div>
             </li>
           ))}
         </ul>

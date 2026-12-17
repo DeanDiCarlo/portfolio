@@ -1,0 +1,48 @@
+{
+  "slug": "portfolio",
+  "title": "Portfolio",
+  "stage": "In development",
+  "progress": {
+    "scope": "Reviewed static release and verified public deployment",
+    "version": 1,
+    "reviewed": false,
+    "milestones": [
+      {
+        "name": "Complete and verify the local static site",
+        "status": "complete",
+        "evidence": "The local production build verified four case-study routes, two archive summaries, and resume delivery."
+      },
+      {
+        "name": "Publish the portfolio source",
+        "status": "complete",
+        "evidence": "The portfolio source is public in the GitHub repository."
+      },
+      {
+        "name": "Verify the public site deployment",
+        "status": "pending"
+      }
+    ]
+  },
+  "blocker": "The site is not deployed to Vercel.",
+  "nextMilestone": "After approval, verify the site at its public URL.",
+  "activity": [
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Released v1.0.0 on GitHub",
+      "detail": "The tag preserves the static notebook and its four case studies as a reproducible baseline before the Observatory. It is a source release, not a live deployment."
+    },
+    {
+      "date": "2026-12-16",
+      "category": "Architecture",
+      "title": "Documented the review workflow and Observatory direction",
+      "detail": "PR #1 established the proposed Observatory direction and made verification evidence and owner approval part of the review process."
+    },
+    {
+      "date": "2026-12-16",
+      "category": "Implementation",
+      "title": "Published the portfolio source",
+      "detail": "The code became public on GitHub. This did not deploy the site to Vercel."
+    }
+  ]
+}
