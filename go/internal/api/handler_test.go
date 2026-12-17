@@ -70,14 +70,37 @@ func TestHEAD(t *testing.T) {
 	}
 	server := httptest.NewServer(NewHandler(s))
 	defer server.Close()
-	res, err := server.Client().Head(server.URL + "/api/v1/projects/zeta/progress")
-	if err != nil {
-		t.Fatal(err)
+	client := server.Client()
+	readBody := func(t *testing.T, res *http.Response) []byte {
+		t.Helper()
+		defer res.Body.Close()
+		body, err := io.ReadAll(res.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return body
 	}
-	defer res.Body.Close()
-	body, err := io.ReadAll(res.Body)
-	if err != nil || len(body) != 0 || res.StatusCode != http.StatusOK || res.Header.Get("Content-Type") != "application/json" {
-		t.Fatalf("HEAD status=%d content-type=%q body=%q err=%v", res.StatusCode, res.Header.Get("Content-Type"), body, err)
+	for _, path := range []string{"/api/v1/health", "/api/v1/projects/zeta/progress", "/api/v1/projects/missing"} {
+		t.Run(path, func(t *testing.T) {
+			get, err := client.Get(server.URL + path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body := readBody(t, get)
+			if len(body) == 0 || get.ContentLength != int64(len(body)) || get.Header.Get("Content-Type") != "application/json" {
+				t.Fatalf("GET content-length=%d content-type=%q body=%q", get.ContentLength, get.Header.Get("Content-Type"), body)
+			}
+			head, err := client.Head(server.URL + path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			body = readBody(t, head)
+			if head.ContentLength != get.ContentLength || head.StatusCode != get.StatusCode ||
+				head.Header.Get("Content-Type") != "application/json" || len(body) != 0 {
+				t.Fatalf("HEAD status=%d (GET %d) content-length=%d (GET %d) content-type=%q body=%q",
+					head.StatusCode, get.StatusCode, head.ContentLength, get.ContentLength, head.Header.Get("Content-Type"), body)
+			}
+		})
 	}
 }
 

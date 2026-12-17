@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -32,6 +33,9 @@ func finish(w http.ResponseWriter, r *http.Request, p *response, id string) int 
 			header.Del("Content-Type")
 			header.Del("Content-Length")
 		}
+	}
+	if status != http.StatusNotModified {
+		header.Set("Content-Length", strconv.Itoa(p.body.Len()))
 	}
 	w.WriteHeader(status)
 	if r.Method != http.MethodHead && status != http.StatusNotModified {

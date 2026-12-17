@@ -119,7 +119,7 @@ func TestConditionalRequests(t *testing.T) {
 				t.Fatalf("status=%d headers=%v", got.Code, headers)
 			}
 			if tc.status == 304 {
-				if got.Body.Len() != 0 || headers.Get("Content-Type") != "" {
+				if got.Body.Len() != 0 || headers.Get("Content-Type") != "" || headers.Get("Content-Length") != "" {
 					t.Fatalf("304 headers=%v body=%q", headers, got.Body)
 				}
 			} else if !bytes.Equal(got.Body.Bytes(), original.Body.Bytes()) {
