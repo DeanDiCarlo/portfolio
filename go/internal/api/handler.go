@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"path"
 	"time"
 
 	"github.com/DeanDiCarlo/portfolio/go/internal/history"
@@ -44,6 +43,11 @@ type errorDetail struct {
 	Message string `json:"message"`
 }
 
+const (
+	routeNotFoundCode    = "route_not_found"
+	routeNotFoundMessage = "Route not found"
+)
+
 type HistoryReader func(context.Context, string) ([]history.Entry, error)
 
 // NewHandler exposes a validated snapshot as read-only resources.
@@ -55,7 +59,7 @@ func NewHandlerWithHistory(s observatory.Snapshot, list HistoryReader) http.Hand
 	return lifecycle(routes(s, list), slog.Default(), 2*time.Second, &limiter{})
 }
 
-func routes(s observatory.Snapshot, list HistoryReader) http.Handler {
+func routes(s observatory.Snapshot, list HistoryReader) *http.ServeMux {
 	projects := make(map[string]observatory.ScoredProject, len(s.Projects))
 	summaries := make([]projectSummary, 0, len(s.Projects))
 	for _, p := range s.Projects {
@@ -137,18 +141,10 @@ func routes(s observatory.Snapshot, list HistoryReader) http.Handler {
 			Activity []observatory.Activity `json:"activity"`
 		}{s.AsOf, s.Activity})
 	})
-	notFound := func(w http.ResponseWriter, _ *http.Request) {
-		writeError(w, http.StatusNotFound, "route_not_found", "Route not found")
-	}
-	mux.HandleFunc("/", notFound)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		requestPath := r.URL.EscapedPath()
-		if requestPath != path.Clean(requestPath) {
-			notFound(w, r)
-			return
-		}
-		mux.ServeHTTP(w, r)
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
+		writeError(w, http.StatusNotFound, routeNotFoundCode, routeNotFoundMessage)
 	})
+	return mux
 }
 
 func writeError(w http.ResponseWriter, status int, code, message string) {

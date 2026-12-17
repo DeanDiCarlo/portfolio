@@ -234,6 +234,8 @@ func TestPanicDiscardsPartialResponse(t *testing.T) {
 	assertEndOfLog(t, dec)
 }
 
+const canceledResponse = `{"error":{"code":"request_canceled","message":"Request canceled"}}`
+
 func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 	for _, parentCancels := range []bool{false, true} {
 		name := "deadline"
@@ -244,7 +246,7 @@ func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 			var logs bytes.Buffer
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			r := httptest.NewRequest(http.MethodGet, "/blocked", nil).WithContext(ctx)
+			r := httptest.NewRequest(http.MethodGet, "/blocked/synthetic-slug?test=synthetic-query", nil).WithContext(ctx)
 			started, release, late := make(chan struct{}), make(chan struct{}), make(chan struct{})
 			defer func() {
 				select {
@@ -258,7 +260,11 @@ func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 			if parentCancels {
 				timeout = 3 * time.Second
 			}
-			h := lifecycle(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			mux := http.NewServeMux()
+			mux.HandleFunc("/blocked/{slug}", func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("X-Partial", "discard")
+				w.WriteHeader(http.StatusCreated)
+				_, _ = io.WriteString(w, "partial body")
 				close(started)
 				<-r.Context().Done()
 				observed <- r.Context().Err()
@@ -266,7 +272,8 @@ func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 				w.Header().Set("X-Late", "discard")
 				_, _ = io.WriteString(w, "late body")
 				close(late)
-			}), slog.New(slog.NewJSONHandler(&logs, nil)), timeout, &limiter{})
+			})
+			h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), timeout, &limiter{})
 			w := httptest.NewRecorder()
 			w.Code = 0
 			done := make(chan struct{})
@@ -275,10 +282,11 @@ func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 				close(done)
 			}()
 			waitFor(t, started)
-			wantErr, status, outcome := context.DeadlineExceeded, 503, "timeout"
+			wantErr, outcome := context.DeadlineExceeded, "timeout"
+			body := `{"error":{"code":"request_timeout","message":"Request timed out"}}`
 			if parentCancels {
 				cancel()
-				wantErr, status, outcome = context.Canceled, 0, "canceled"
+				wantErr, outcome, body = context.Canceled, "canceled", canceledResponse
 			}
 			if err := waitFor(t, observed); err != wantErr {
 				t.Fatalf("handler context err=%v, want %v", err, wantErr)
@@ -286,22 +294,114 @@ func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 			waitFor(t, done)
 			close(release)
 			waitFor(t, late)
-			if w.Code != status || w.Header().Get("X-Late") != "" {
-				t.Fatalf("status=%d headers=%v", w.Code, w.Header())
+			headers := w.Header()
+			id := headers.Get("X-Request-ID")
+			if w.Code != 503 || headers.Get("X-Late") != "" || headers.Get("X-Partial") != "" ||
+				headers.Get("Cache-Control") != "no-store" || headers.Get("Content-Type") != "application/json" || id == "" {
+				t.Fatalf("status=%d headers=%v", w.Code, headers)
 			}
-			if parentCancels {
-				if len(w.Header()) != 0 || w.Body.Len() != 0 {
-					t.Fatalf("canceled response was written: %v %q", w.Header(), w.Body)
-				}
-			} else {
-				assertJSON(t, w.Body.Bytes(), `{"error":{"code":"request_timeout","message":"Request timed out"}}`)
-				if w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("X-Request-ID") == "" ||
-					w.Header().Get("Content-Type") != "application/json" {
-					t.Fatalf("timeout headers=%v", w.Header())
-				}
+			assertJSON(t, w.Body.Bytes(), body)
+			if strings.Contains(logs.String(), "synthetic-") {
+				t.Fatalf("log leaked request data: %s", &logs)
 			}
 			dec := json.NewDecoder(&logs)
-			if entry := readLog(t, dec); entry.Status != status || entry.Outcome != outcome || entry.RequestID == "" {
+			if entry := readLog(t, dec); entry.Status != w.Code || entry.Outcome != outcome ||
+				entry.RequestID != id || entry.Route != "/blocked/{slug}" || entry.Method != "GET" {
+				t.Fatalf("log=%+v", entry)
+			}
+			assertEndOfLog(t, dec)
+		})
+	}
+}
+
+func TestPreCanceledHEAD(t *testing.T) {
+	var logs bytes.Buffer
+	called := make(chan struct{}, 1)
+	mux := http.NewServeMux()
+	mux.HandleFunc("/blocked/{slug}", func(http.ResponseWriter, *http.Request) {
+		called <- struct{}{}
+	})
+	h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, &limiter{})
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	r := httptest.NewRequest(http.MethodHead, "/blocked/synthetic-slug?test=synthetic-query", nil).WithContext(ctx)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	headers := w.Header()
+	id := headers.Get("X-Request-ID")
+	if w.Code != 503 || w.Body.Len() != 0 || headers.Get("Content-Type") != "application/json" ||
+		headers.Get("Cache-Control") != "no-store" || id == "" {
+		t.Fatalf("status=%d headers=%v body=%q", w.Code, headers, w.Body)
+	}
+	select {
+	case <-called:
+		t.Fatal("pre-canceled request reached handler")
+	default:
+	}
+	if strings.Contains(logs.String(), "synthetic-") {
+		t.Fatalf("log leaked request data: %s", &logs)
+	}
+	dec := json.NewDecoder(&logs)
+	if entry := readLog(t, dec); entry.Status != w.Code || entry.Outcome != "canceled" ||
+		entry.RequestID != id || entry.Route != "/blocked/{slug}" || entry.Method != "HEAD" {
+		t.Fatalf("log=%+v", entry)
+	}
+	assertEndOfLog(t, dec)
+}
+
+func TestCanceledParentOnWritableConnection(t *testing.T) {
+	h := snapshotHandler(t, testSnapshot)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithCancel(r.Context())
+		cancel()
+		h.ServeHTTP(w, r.WithContext(ctx))
+	}))
+	defer server.Close()
+	client := server.Client()
+	client.Timeout = 3 * time.Second
+	res, err := client.Get(server.URL + "/api/v1/health")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.StatusCode != 503 || res.Header.Get("Content-Type") != "application/json" ||
+		res.Header.Get("Cache-Control") != "no-store" || res.Header.Get("X-Request-ID") == "" {
+		t.Fatalf("status=%d headers=%v body=%q", res.StatusCode, res.Header, body)
+	}
+	assertJSON(t, body, canceledResponse)
+}
+
+func TestRateLimitedRouteTemplates(t *testing.T) {
+	s, err := LoadSnapshot(strings.NewReader(testSnapshot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ path, route string }{
+		{"/api/v1/projects/synthetic-slug/progress", "/api/v1/projects/{slug}/progress"},
+		{"/api/v1/synthetic-path", "unmatched"},
+		{"/api/v1//projects/synthetic-slug/progress", "unmatched"},
+		{"/api/v1/projects/synthetic-slug/progress/", "unmatched"},
+	} {
+		t.Run(tc.path, func(t *testing.T) {
+			var logs bytes.Buffer
+			l := &limiter{initialized: true, last: time.Now().Add(time.Hour)}
+			h := lifecycle(routes(s, nil), slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, l)
+			w := request(h, http.MethodGet, tc.path+"?test=synthetic-query")
+			headers := w.Header()
+			id := headers.Get("X-Request-ID")
+			if w.Code != 429 || headers.Get("Retry-After") != "1" || headers.Get("Cache-Control") != "no-store" || id == "" {
+				t.Fatalf("status=%d headers=%v", w.Code, headers)
+			}
+			if strings.Contains(logs.String(), "synthetic-") {
+				t.Fatalf("log leaked request data: %s", &logs)
+			}
+			dec := json.NewDecoder(&logs)
+			if entry := readLog(t, dec); entry.Status != w.Code || entry.Outcome != "rate_limited" ||
+				entry.Route != tc.route || entry.RequestID != id {
 				t.Fatalf("log=%+v", entry)
 			}
 			assertEndOfLog(t, dec)
@@ -333,9 +433,11 @@ func TestLimiterRefill(t *testing.T) {
 
 func TestConcurrentRateLimit(t *testing.T) {
 	l := &limiter{initialized: true, last: time.Now().Add(time.Hour), credit: 60 * time.Second}
-	h := lifecycle(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, "ok")
-	}), slog.New(slog.NewJSONHandler(io.Discard, nil)), 3*time.Second, l)
+	})
+	h := lifecycle(mux, slog.New(slog.NewJSONHandler(io.Discard, nil)), 3*time.Second, l)
 	const total = 90
 	results := make(chan *httptest.ResponseRecorder, total)
 	for range total {
