@@ -39,7 +39,7 @@ X-Request-ID: 0123456789abcdef0123456789abcdef
 | `/projects/{slug}/history` | Optional local history for a known project, newest import first |
 | `/activity` | Curated engineering notes and their latest date |
 
-`completion: null` means no reviewed score; `0` means a reviewed scope with no completed weight. `asOf` is the newest note date, or `""` when there are no notes. See [OpenAPI 3.1](../api/openapi.yaml) for response schemas, field requirements, and examples.
+`completion` estimates progress by summing the integer weights of completed milestones in a reviewed scope, not uptime or adoption. `null` means no reviewed score; `0` means a reviewed scope with no completed weight. Older imports can still have `null`, as shown in the historical RedBrick v1 examples. Frozen estimates count unfinished original scope in their total, without treating it as active work. `asOf` is the newest note date, or `""` when there are no notes. See [OpenAPI 3.1](../api/openapi.yaml) for response schemas, field requirements, and examples.
 
 ## Optional project history
 
@@ -47,7 +47,7 @@ Follow the [local PostgreSQL walkthrough](postgres.md) to import a committed sna
 
 Without configuration, or if the read fails or exceeds 750 ms, the same route returns `200`, `status: "unavailable"`, and `history: null`. Neither state is cached. Unknown project slugs return `404` without querying PostgreSQL. Snapshot routes and API readiness work without the database.
 
-After the PostgreSQL history backend merged in PR #8 (`9abdebf`), the [optional Observatory preview](observatory.md#optional-import-history) adds a same-origin Next adapter at `/api/observatory/{slug}/history`, verified locally and pending review. This does not change the Go API or its version. The adapter accepts only projects in the tracked snapshot and calls only the configured decimal port on loopback. It relays no client query, credentials, or headers, does not follow redirects, and checks the response shape and order before returning it. Invalid responses, timeouts, and unreachable upstreams become `unavailable` with `null` and `Cache-Control: no-store`. History remains disabled by default and does not indicate exact source sync with the snapshot.
+All five [Phase 3 steps](phase-3.md) are merged. After the PostgreSQL history backend in PR #8 (`9abdebf`) and cancellation and logging refinement in PR #10 (`bab05bb`), PR #9 (`c9de3aa`) completed the [optional Observatory preview](observatory.md#optional-import-history); [main CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50125035868). The same-origin Next adapter at `/api/observatory/{slug}/history` does not change the Go API or its version. The adapter accepts only projects in the tracked snapshot and calls only the configured decimal port on loopback. It relays no client query, credentials, or headers, does not follow redirects, and checks the response shape and order before returning it. Invalid responses, timeouts, and unreachable upstreams become `unavailable` with `null` and `Cache-Control: no-store`. The default site is snapshot-only. History does not indicate exact source sync with the snapshot. Neither the site nor API is publicly deployed; there is no telemetry or project monitoring.
 
 ## Request lifecycle
 

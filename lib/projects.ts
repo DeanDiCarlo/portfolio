@@ -23,6 +23,13 @@ const progress = z.strictObject({
   reason: text.optional(),
 }).refine(({ version, reason }) => version === 1 || reason, {
   path: ["reason"], message: "A new scope version needs a reason",
+}).refine(({ reviewed, milestones }) => reviewed || milestones.every(({ weight }) => weight === undefined), {
+  path: ["milestones"], message: "Unreviewed scopes must omit all weights",
+}).refine(({ reviewed, milestones }) => !reviewed || (
+  milestones.every(({ weight }) => weight !== undefined) &&
+  milestones.reduce((sum, { weight }) => sum + (weight ?? 0), 0) === 100
+), {
+  path: ["milestones"], message: "Reviewed scopes require a weight for every milestone and a total of 100",
 });
 
 const activity = z.strictObject({

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Target: `v1.2.0` source release, pending approval. This is not a deployment.
+
 - Add a Home portrait and an About timeline and photo journal. Move the original wireframe wave to the end of Home.
 - Extract the shared Go Observatory snapshot logic without changing the CLI or generated data.
 - Add a local, read-only Observatory REST API and its OpenAPI contract. It serves the tracked snapshot without a database or changes to the static site.
@@ -9,6 +11,8 @@
 - Add optional local PostgreSQL project history with an offline, idempotent importer and a read-only API fallback.
 - Return a distinct `503 request_canceled` when possible and keep safe route templates in interrupted and rate-limited request logs.
 - Add opt-in, same-origin import history to the Observatory without changing the tracked snapshot or case studies.
+- Check authored SVGs and the built inline home wave in CI.
+- Publish reviewed milestone estimates for all seven Observatory entries, with frozen unfinished scope for Halocline and Muto, and document the Phase 3 closeout.
 
 ## 1.1.0 - 2026-12-17
 

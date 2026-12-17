@@ -14,10 +14,10 @@ export function ProjectProgress({ project, children }: { project: ObservatoryPro
     <div className="progress-panel">
       <p className="label progress-label">
         {frozen && <span>Frozen scope / </span>}
-        {completion === null ? "Scope not scored" : `${completion}% of reviewed scope`}
+        {completion === null ? "Scope not scored" : `${completion}% estimated completion`}
       </p>
       {completion !== null && (
-        <progress aria-label={`${title} reviewed scope completion`} max={100} value={completion} />
+        <progress aria-label={`${title} estimated scope completion`} max={100} value={completion} />
       )}
       {nextMilestone && <p><strong>Next:</strong> {nextMilestone}</p>}
       {!progress && blocker && <p><strong>Blocker:</strong> {blocker}</p>}
@@ -31,7 +31,7 @@ export function ProjectProgress({ project, children }: { project: ObservatoryPro
           <ul className="milestone-list">
             {progress.milestones.map((milestone, index) => (
               <li key={`${index}-${milestone.name}`}>
-                <span className="label">{statuses[milestone.status]}{milestone.weight !== undefined && ` / ${milestone.weight}% weight`}</span>
+                <span className="label">{frozen && milestone.status === "pending" ? "Unfinished" : statuses[milestone.status]}{milestone.weight !== undefined && ` / ${milestone.weight}% weight`}</span>
                 <strong>{milestone.name}</strong>
                 {milestone.evidence && <p>{milestone.evidence}</p>}
               </li>

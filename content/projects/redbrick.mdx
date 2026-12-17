@@ -9,15 +9,21 @@ dates: September 2026 to present
 role: Freelance Web Developer
 collaborators: Red Brick Property LLC
 progress:
-  scope: Replacement leasing site and production cutover
-  version: 1
-  reviewed: false
+  scope: Replacement leasing site through production cutover and handoff
+  version: 2
+  reviewed: true
+  reason: The staged build carries most of the weight; client acceptance and production handoff are separate gates.
   milestones:
-    - name: Verify the staging migration and adapter parity
+    - name: Build and verify the staged leasing site
       status: complete
       evidence: The staging catalogue reconciled 207 properties, and the PHP and TypeScript adapters matched exactly across 69 cases.
-    - name: Obtain client sign-off and verify the production cutover
+      weight: 90
+    - name: Obtain client sign-off
       status: pending
+      weight: 5
+    - name: Verify production cutover and complete handoff
+      status: pending
+      weight: 5
 blocker: Staging evidence does not replace client review and sign-off.
 nextMilestone: Review the staged site with the client before any production cutover.
 activity:

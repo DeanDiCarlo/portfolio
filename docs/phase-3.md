@@ -1,6 +1,6 @@
 # Phase 3 handoff
 
-**Current checkpoint:** Step 1 merged in PR #3 (`cf856ec`) and Step 2 in PR #4 (`7a02e17`). Step 3 is merged by `60b59e9`. Step 4 merged in PR #8 (`9abdebf`) and main CI passed. Step 5 is verified locally on `feat/observatory-api-integration` pending review and remote CI. See the [optional Observatory preview](observatory.md#optional-import-history), [PostgreSQL walkthrough](postgres.md), [REST walkthrough](rest-api.md), and [OpenAPI contract](../api/openapi.yaml). Next: review Step 5, wait for green remote CI and explicit owner approval before merging, and do not deploy or release without separate approval.
+**Current checkpoint:** All five steps are complete. Step 1 merged in PR #3 (`cf856ec`), Step 2 in PR #4 (`7a02e17`), Step 3 in PR #7 (`60b59e9`), and Step 4 in PR #8 (`9abdebf`). Step 5 merged in PR #9 (`c9de3aa`), after PR #10 (`bab05bb`) refined cancellation and logging. [Main CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50125035868). See the [optional Observatory preview](observatory.md#optional-import-history), [PostgreSQL walkthrough](postgres.md), [REST walkthrough](rest-api.md), and [OpenAPI contract](../api/openapi.yaml). The default site is snapshot-only; optional history is a loopback preview. Next: visual refinement and hosting evaluation. Deployment, provider use, and release all require separate approval.
 
 **Step 1 evidence:** Both Go packages passed tests and vet; snapshot regeneration produced no diff. **Step 2 evidence:** Go tests and vet passed, and snapshot regeneration produced no diff. The seven successful responses, both JSON 404s, and a JSON 405 matched OpenAPI on loopback. **Step 3 coverage:** Tests exercise request IDs and log redaction, cache eligibility and revalidation, recovery, deadlines, cancellation, rate limits, and shutdown.
 
@@ -11,7 +11,9 @@
 - **Live loopback:** Chromium made no history request on page load. Opening FinSight while Go was offline made one `no-store` request and showed unavailable. Once Go was available, retry showed the existing `60b59e9` import, UTC time, and 100% completion without replacing the snapshot. Stopping and restoring PostgreSQL showed unavailable and then the same record on retry without restarting Go. An unknown slug returned `404` with `no-store`.
 - **Browser and synthetic cases:** Chromium at 1440px and 390px showed no overflow or hydration errors. A disclosure opened before hydration loaded once after hydration. Intercepted responses covered empty history, malformed JSON, an invalid scope version, a valid older differing projection, timeout without `AbortSignal.any`, close/reopen with a late response, and six rows with keyboard focus after Show more. With JavaScript disabled, snapshot evidence, the engineering log, and case-study navigation remained usable. The log filter continued to work with JavaScript.
 
-**Release status:** [v1.1.0](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0) is a source release dated 2026-12-17 UTC. `v1.2.0` is a Phase 3 target, not a release or deployment claim. The site is not deployed to Vercel.
+**Estimate closeout:** Reviewed estimates add only the weights of complete milestones. They do not measure project health or adoption. FinSight remains at v1; the other six entries move to v2. Halocline's remaining 35% and Muto's remaining 10% describe unfinished original scope, not active work or specific missing features. See the [Observatory scoring notes](observatory.md#scope-estimates).
+
+**Release status:** [v1.1.0](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0), dated 2026-12-17 UTC, remains the latest source release. The [unreleased changes](../CHANGELOG.md#unreleased) target `v1.2.0`; that is not a release or deployment claim. The site has not been publicly deployed.
 
 ## Sources of truth and decision
 
@@ -27,7 +29,7 @@ Start only one PR at a time from the latest merged `main`. Wait for green checks
 2. **`feat/go-rest-api` (merged).** Local `go/cmd/api` and reusable `net/http` handler that load the snapshot once. OpenAPI and `httptest` cover the seven GETs, JSON errors, unknown completion (`null`) versus `0`, and `not_monitored` project health versus API readiness. No writes.
 3. **`feat/api-middleware` (merged).** Request IDs, sanitized structured `slog` with route templates, panic recovery, deadlines, rate limits, caching/ETags, and local graceful shutdown. No raw query strings or private data in request logs.
 4. **`feat/postgres-persistence` (merged).** Local Compose PostgreSQL, bounded `pgx` pools, and versioned migrations. An offline import appends one record per project and source revision. Identical reruns are idempotent; conflicting records roll back the import. No HTTP writes.
-5. **`feat/observatory-api-integration` (verified locally; pending review).** Keep the tracked snapshot as the initial view and load optional same-origin history only when opened. No network calls during the build. Keep the snapshot usable without JavaScript and distinguish unavailable history from an available but empty list. Remote CI and owner review are pending.
+5. **`feat/observatory-api-integration` (merged).** Keep the tracked snapshot as the initial view and load optional same-origin history only when opened. No network calls during the build. Keep the snapshot usable without JavaScript and distinguish unavailable history from an available but empty list.
 
 From the repository root with Go 1.25 on `PATH`, run the shared Go checks:
 
@@ -39,4 +41,4 @@ npm run observatory && git diff --exit-code -- generated/observatory.json
 git diff --check
 ```
 
-**Hosting preflight (separate approval):** Confirm Vercel Go module placement and supported runtime, request and resource limits, cold starts, connection budgets, pooler and prepared-statement mode, quotas, and costs. Do not assume the free tier or compatibility. Later platform phases, telemetry, Inspector, analytics, and Command/Ask are out of scope.
+**Hosting preflight (separate approval for deployment):** Compare supported runtimes, module placement, request and resource limits, cold starts, connection budgets, pooler and prepared-statement mode, quotas, and costs. Do not assume compatibility, any provider, or a free tier. Later platform phases, telemetry, Inspector, analytics, and Command/Ask are out of scope.

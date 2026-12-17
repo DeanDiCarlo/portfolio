@@ -25,24 +25,32 @@
       "title": "RedBrick",
       "stage": "In Staging",
       "progress": {
-        "scope": "Replacement leasing site and production cutover",
-        "version": 1,
-        "reviewed": false,
+        "scope": "Replacement leasing site through production cutover and handoff",
+        "version": 2,
+        "reviewed": true,
         "milestones": [
           {
-            "name": "Verify the staging migration and adapter parity",
+            "name": "Build and verify the staged leasing site",
             "status": "complete",
-            "evidence": "The staging catalogue reconciled 207 properties, and the PHP and TypeScript adapters matched exactly across 69 cases."
+            "evidence": "The staging catalogue reconciled 207 properties, and the PHP and TypeScript adapters matched exactly across 69 cases.",
+            "weight": 90
           },
           {
-            "name": "Obtain client sign-off and verify the production cutover",
-            "status": "pending"
+            "name": "Obtain client sign-off",
+            "status": "pending",
+            "weight": 5
+          },
+          {
+            "name": "Verify production cutover and complete handoff",
+            "status": "pending",
+            "weight": 5
           }
-        ]
+        ],
+        "reason": "The staged build carries most of the weight; client acceptance and production handoff are separate gates."
       },
       "blocker": "Staging evidence does not replace client review and sign-off.",
       "nextMilestone": "Review the staged site with the client before any production cutover.",
-      "completion": null,
+      "completion": 90,
       "frozen": false
     },
     {
@@ -51,27 +59,36 @@
       "stage": "Local MVP",
       "progress": {
         "scope": "Student-support workflows and an authorized staff deployment",
-        "version": 1,
-        "reviewed": false,
+        "version": 2,
+        "reviewed": true,
         "milestones": [
           {
             "name": "Package the offline synthetic MVP",
             "status": "complete",
-            "evidence": "The Docker Compose demo uses synthetic records and mock inference and can show a cited finding or evidence gap."
+            "evidence": "The Docker Compose demo uses synthetic records and mock inference and can show a cited finding or evidence gap.",
+            "weight": 55
           },
           {
             "name": "Validate staff workflows and source needs",
-            "status": "pending"
+            "status": "pending",
+            "weight": 10
           },
           {
-            "name": "Verify an authorized deployment with staff",
-            "status": "pending"
+            "name": "Verify authorized integration and access controls",
+            "status": "pending",
+            "weight": 15
+          },
+          {
+            "name": "Verify authorized deployment and complete staff handoff",
+            "status": "pending",
+            "weight": 20
           }
-        ]
+        ],
+        "reason": "Weigh the offline MVP separately from staff validation, authorized integration, and deployment."
       },
       "blocker": "Any work with live systems or records needs separate authorization.",
       "nextMilestone": "Validate priority workflows and source requirements with staff.",
-      "completion": null,
+      "completion": 55,
       "frozen": false
     },
     {
@@ -80,22 +97,46 @@
       "stage": "Discovery",
       "progress": {
         "scope": "Capstone deliverables and stakeholder acceptance",
-        "version": 1,
-        "reviewed": false,
+        "version": 2,
+        "reviewed": true,
         "milestones": [
           {
+            "name": "Frame the capstone question and propose an approach",
+            "status": "complete",
+            "evidence": "The capstone proposal describes offline retrieval for QA staff.",
+            "weight": 15
+          },
+          {
             "name": "Define approved inputs and evaluation examples",
-            "status": "in-progress"
+            "status": "in-progress",
+            "weight": 15
+          },
+          {
+            "name": "Build the offline retrieval prototype",
+            "status": "pending",
+            "weight": 20
+          },
+          {
+            "name": "Develop cited troubleshooting workflows",
+            "status": "pending",
+            "weight": 20
+          },
+          {
+            "name": "Evaluate retrieval and guidance on agreed examples",
+            "status": "pending",
+            "weight": 15
           },
           {
             "name": "Deliver the capstone and obtain stakeholder acceptance",
-            "status": "pending"
+            "status": "pending",
+            "weight": 15
           }
-        ]
+        ],
+        "reason": "Credit the proposal separately from defining inputs, building and evaluating the prototype, and earning acceptance."
       },
       "blocker": "The team does not have production data access.",
       "nextMilestone": "Agree on usable source materials, representative questions, and criteria for withholding guidance.",
-      "completion": null,
+      "completion": 15,
       "frozen": false
     },
     {
@@ -103,18 +144,25 @@
       "title": "Halocline",
       "stage": "Archived",
       "progress": {
-        "scope": "Historical coastal intrusion explorer and synthetic benchmarking",
-        "version": 1,
-        "reviewed": false,
+        "scope": "Original coastal saltwater intrusion explorer scope at archival",
+        "version": 2,
+        "reviewed": true,
         "milestones": [
           {
             "name": "Document the original explorer and synthetic evaluation",
             "status": "complete",
-            "evidence": "The archived project used a Python reference, TypeScript parity fixtures, and a PyTorch surrogate, without field validation."
+            "evidence": "The archived project used a Python reference, TypeScript parity fixtures, and a PyTorch surrogate, without field validation.",
+            "weight": 65
+          },
+          {
+            "name": "Remaining original scope at archival",
+            "status": "pending",
+            "weight": 35
           }
-        ]
+        ],
+        "reason": "Weigh the documented explorer and synthetic benchmarks against the original scope, without counting them as field validation."
       },
-      "completion": null,
+      "completion": 65,
       "frozen": true
     },
     {
@@ -122,18 +170,25 @@
       "title": "Muto",
       "stage": "Discontinued",
       "progress": {
-        "scope": "Historical course-to-lab workflow",
-        "version": 1,
-        "reviewed": false,
+        "scope": "Original Muto product scope at discontinuation",
+        "version": 2,
+        "reviewed": true,
         "milestones": [
           {
             "name": "Build interactive labs and concept-tagged reviews",
             "status": "complete",
-            "evidence": "The discontinued product could turn course materials into interactive labs with concept-tagged reviews."
+            "evidence": "The discontinued product could turn course materials into interactive labs with concept-tagged reviews.",
+            "weight": 90
+          },
+          {
+            "name": "Remaining original scope at discontinuation",
+            "status": "pending",
+            "weight": 10
           }
-        ]
+        ],
+        "reason": "Weigh the built course-to-lab functionality against the original product scope, without inferring adoption."
       },
-      "completion": null,
+      "completion": 90,
       "frozen": true
     },
     {
@@ -141,33 +196,167 @@
       "title": "Portfolio",
       "stage": "In development",
       "progress": {
-        "scope": "Reviewed static release and verified public deployment",
-        "version": 1,
-        "reviewed": false,
+        "scope": "Publicly deployed engineering platform with observability, project monitoring, request inspection, and privacy controls",
+        "version": 2,
+        "reviewed": true,
         "milestones": [
           {
-            "name": "Complete and verify the local static site",
+            "name": "Build the Next.js site and validate project MDX",
             "status": "complete",
-            "evidence": "The local production build verified four case-study routes, two archive summaries, and resume delivery."
+            "evidence": "The production build renders trusted local MDX after strict frontmatter validation.",
+            "weight": 5
           },
           {
-            "name": "Publish the portfolio source",
+            "name": "Build the notebook, case studies, and artwork",
             "status": "complete",
-            "evidence": "The portfolio source is public in the GitHub repository."
+            "evidence": "The local production build verified four case-study routes, two archive summaries, and resume delivery. The notebook includes original SVG diagrams.",
+            "weight": 7
           },
           {
-            "name": "Verify the public site deployment",
-            "status": "pending"
+            "name": "Publish the source and establish CI and source releases",
+            "status": "complete",
+            "evidence": "The GitHub repository is public, main CI passed, and v1.1.0 is the latest source release.",
+            "weight": 4
+          },
+          {
+            "name": "Make the Observatory snapshot reproducible",
+            "status": "complete",
+            "evidence": "The offline Go CLI generates the tracked snapshot and CI rejects stale bytes.",
+            "weight": 6
+          },
+          {
+            "name": "Share the Go scoring logic and expose seven local reads",
+            "status": "complete",
+            "evidence": "PRs #3 and #4 share the Observatory logic and verify seven read-only responses against the OpenAPI contract on loopback.",
+            "weight": 6
+          },
+          {
+            "name": "Add request middleware and verify reliability behavior",
+            "status": "complete",
+            "evidence": "The local API tests cover safe logs, recovery, deadlines, cancellation, cache revalidation, rate limits, and shutdown.",
+            "weight": 5
+          },
+          {
+            "name": "Add the optional PostgreSQL history importer",
+            "status": "complete",
+            "evidence": "PR #8 verified local imports, safe reruns, conflict rollback, and read isolation with PostgreSQL 17.",
+            "weight": 4
+          },
+          {
+            "name": "Add optional import history with snapshot fallback",
+            "status": "complete",
+            "evidence": "PR #9 verified on-demand loopback history and a readable snapshot without the API or JavaScript.",
+            "weight": 3
+          },
+          {
+            "name": "Refine the visual design and interactions",
+            "status": "pending",
+            "weight": 8
+          },
+          {
+            "name": "Evaluate hosting and verify the approved public URL",
+            "status": "pending",
+            "weight": 7
+          },
+          {
+            "name": "Instrument the platform with OpenTelemetry",
+            "status": "pending",
+            "weight": 7
+          },
+          {
+            "name": "Verify private dashboards and alerts",
+            "status": "pending",
+            "weight": 6
+          },
+          {
+            "name": "Verify monitoring of approved project targets",
+            "status": "pending",
+            "weight": 6
+          },
+          {
+            "name": "Build and verify the recorded Inspector",
+            "status": "pending",
+            "weight": 7
+          },
+          {
+            "name": "Verify isolated live inspection",
+            "status": "pending",
+            "weight": 5
+          },
+          {
+            "name": "Implement and verify privacy controls",
+            "status": "pending",
+            "weight": 5
+          },
+          {
+            "name": "Verify accessibility, performance, and reliability",
+            "status": "pending",
+            "weight": 5
+          },
+          {
+            "name": "Publish the platform case study",
+            "status": "pending",
+            "weight": 4
           }
-        ]
+        ],
+        "reason": "Expand the static release scope to account for the full platform and weigh local foundations separately from public deployment and later capabilities."
       },
-      "blocker": "The site is not deployed to Vercel.",
-      "nextMilestone": "After approval, verify the site at its public URL.",
-      "completion": null,
+      "blocker": "Public deployment is pending approval.",
+      "nextMilestone": "Refine the visual design and interactions, and evaluate hosting options.",
+      "completion": 40,
       "frozen": false
     }
   ],
   "activity": [
+    {
+      "date": "2026-12-17",
+      "category": "Verification",
+      "title": "Verified optional history and snapshot fallback in PR #9",
+      "detail": "The Observatory can show local import history on demand while milestone evidence remains readable without the API or JavaScript.",
+      "slug": "portfolio"
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Verification",
+      "title": "Distinguished cancellation from timeout in PR #10",
+      "detail": "The API records cancellations separately from deadlines and keeps safe route templates in interrupted and rate-limited logs.",
+      "slug": "portfolio"
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Added local PostgreSQL history in PR #8",
+      "detail": "The offline importer preserves prior scope estimates by source revision, and the snapshot reads continue without the database.",
+      "slug": "portfolio"
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Added API request middleware in PR #7",
+      "detail": "Request IDs and bounded logs help diagnose failures, while deadlines, rate limits, and cache revalidation bound local request work.",
+      "slug": "portfolio"
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Added the local read API in PR #4",
+      "detail": "Seven read-only endpoints expose the same public snapshot and distinguish API readiness from project health.",
+      "slug": "portfolio"
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Architecture",
+      "title": "Shared the Observatory logic in PR #3",
+      "detail": "The generator and local API use one Go domain for validation, scoring, and ordering without changing the generated bytes.",
+      "slug": "portfolio"
+    },
+    {
+      "date": "2026-12-17",
+      "category": "Implementation",
+      "title": "Released the static Observatory in v1.1.0",
+      "detail": "The source release gives readers a reproducible project index and engineering log without requiring a running backend.",
+      "slug": "portfolio"
+    },
     {
       "date": "2026-12-17",
       "category": "Implementation",

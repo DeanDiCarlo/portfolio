@@ -52,6 +52,7 @@ paths:
                 asOf: '2026-12-17'
                 projects:
                   - {slug: finsight, title: FinSight, stage: Completed Study, completion: 100, frozen: false, scopeVersion: 1}
+                  # Historical RedBrick v1 example, before the scope was scored.
                   - {slug: redbrick, title: RedBrick, stage: In Staging, completion: null, frozen: false, scopeVersion: 1}
         '304':
           $ref: '#/components/responses/NotModified'
@@ -126,6 +127,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProjectProgress'
+              # Historical RedBrick v1 example, before the scope was scored.
               example:
                 slug: redbrick
                 progress:

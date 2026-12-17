@@ -4,11 +4,11 @@
 
 The engineering notebook gives a recruiter a quick read on what exists and an engineer a closer look at decisions, evidence, and limitations. `/` features FinSight, RedBrick, and TEACh in that order, separates Schneider Electric as work in progress, then shows experience and the archive. `/about` covers education, credentials, and verification practice. `/dean-dicarlo-general.pdf` serves the general resume. `/projects/[slug]` generates only for entries with bodies: four case studies, no Halocline or Muto page, and 404s for unknown slugs.
 
-One loader reads trusted local MDX with gray-matter, validates strict Zod frontmatter, rejects duplicate slugs, and sorts the index and routes. The server evaluates project bodies with `@mdx-js/mdx` and `Decision` at build time. The design uses Next.js App Router, TypeScript, Tailwind, local fonts, and authored technical diagrams. The static site has no runtime GitHub access, external content source, CMS, database, auth, or live AI sandbox. Static portfolio and Observatory source is published on [GitHub](https://github.com/DeanDiCarlo/portfolio), but the site is not deployed to Vercel. A reviewed and verified site at a public URL is a separate milestone. See the [Phase 3 handoff](docs/phase-3.md) for the ordered PRs and review gates; this roadmap does not authorize provisioning.
+One loader reads trusted local MDX with gray-matter, validates strict Zod frontmatter, rejects duplicate slugs, and sorts the index and routes. The server evaluates project bodies with `@mdx-js/mdx` and `Decision` at build time. The design uses Next.js App Router, TypeScript, Tailwind, local fonts, and authored technical diagrams. The default static site has no runtime GitHub access, external content source, CMS, database, auth, or live AI sandbox. Static portfolio and Observatory source is published on [GitHub](https://github.com/DeanDiCarlo/portfolio), but the site has not been publicly deployed. A reviewed and verified site at a public URL is a separate milestone. See the [Phase 3 handoff](docs/phase-3.md) for the ordered PRs and review gates; this roadmap does not authorize provisioning.
 
 The [interaction design](INTERACTION_DESIGN.md) records the later demo-to-Inspector flow and deferred stretch goals for Command, Ask, and model-assisted discovery. Phase 1 uses ordinary links, including stable case-study evidence anchors. There is no discovery dialog or placeholder demo, and no dependency on a Go API, telemetry service, or model provider.
 
-## Project Observatory (v1.1.0 source release)
+## Project Observatory
 
 `/observatory` shows a project index with expandable milestone evidence and a filterable, dated engineering log. Home links to it, and case studies show their scope summary. Stage, scope completion, future operational health, and engineering activity are independent. The log is written and reviewed in source; never auto-publish commits or pull from private repositories. The static Observatory [source was released](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0) on 2026-12-17 UTC, not deployed.
 
@@ -19,19 +19,18 @@ The scope for each completion model needs a concrete definition of done:
 | Project | Definition of done for the documented scope |
 | --- | --- |
 | FinSight | Research evaluation, comparisons, findings, and limitations documented. A negative result can complete the study. |
-| RedBrick | Client acceptance and verified production cutover; staging parity and migration alone do not qualify. |
-| TEACh | Authorized deployment and verified staff workflows; synthetic demo results alone do not qualify. |
+| RedBrick | Build and verify the staged site, obtain client sign-off, then verify production cutover and complete handoff. |
+| TEACh | Validate staff workflows, verify authorized integration and access controls, and complete authorized deployment and staff handoff. The offline MVP is synthetic. |
 | Schneider Electric | Capstone deliverables completed and accepted by stakeholders. |
-| Halocline | Original research and app deliverables documented and evidenced, without implying field validation. |
-| Muto | Freeze the last documented scope and status; discontinuation alone implies no percentage. |
-| Portfolio | A versioned, reviewed release verified at its public URL. |
-| Observatory (platform scope) | Verified API and static fallback, with telemetry and privacy controls verified before telemetry is enabled. |
+| Halocline | Original explorer scope at archival. The documented explorer and synthetic benchmarks carry 65%; the remaining original scope carries 35%. This does not imply field validation. |
+| Muto | Original product scope at discontinuation. Built course-to-lab functionality carries 90%; the remaining original scope carries 10%. This does not imply adoption. |
+| Portfolio | A reviewed engineering platform verified at its public URL, including observability, approved project monitoring, recorded and isolated live inspection, privacy controls, and a platform case study. |
 
 ### Scope, evidence, and snapshot
 
 Strict Zod validates optional `progress`, `blocker`, `nextMilestone`, and `activity` in project frontmatter; the Observatory self-entry lives separately in [`content/portfolio.json`](content/portfolio.json). Each activity date is a quoted ISO date in YAML. Use only the approved categories and include why the note matters.
 
-Only reviewed scopes have weights: positive integers totaling 100 per version. Completion is the sum of `complete` weights; other statuses contribute zero. Complete milestones require a public evidence summary, even when unscored. Missing or unreviewed scope is **unknown**, not 0%. Freeze archived and discontinued work at its last documented scope. Only FinSight is reviewed for Phase 2. When scope or weights change, increment the scope version, include the reason, and preserve earlier snapshots in Git. Scope versions are separate from SemVer repository releases and deployment verification.
+Only reviewed scopes have weights: positive integers totaling 100 per version. Estimated completion is the sum of `complete` weights; in-progress, pending, and blocked milestones contribute zero. These estimates describe progress toward an authored goal, not uptime, adoption, or delivery acceptance. Complete milestones require a public evidence summary, even when unscored. Missing or unreviewed scope is **unknown**, not 0%. All seven entries have reviewed estimates in the unreleased closeout; FinSight remains at v1, with the other six at v2. Freeze archived and discontinued work at its last documented scope. Remaining historical weight is unfinished, not an active roadmap or a list of missing features. When scope or weights change, increment the scope version, include the reason, and preserve earlier snapshots in Git. Scope versions are separate from SemVer repository releases and deployment verification.
 
 `npm run observatory` passes an allowlisted JSON manifest (no MDX bodies or archive links) to the offline Go 1.25 CLI. The CLI preserves project order and sorts notes newest first, with ties in manifest order. Track [`generated/observatory.json`](generated/observatory.json) with its source changes; CI tests the CLI and verifies byte-for-byte regeneration. The site imports the snapshot in dev and production; no Go runtime or external service is required. `asOf` means the latest note date, not an uptime or deployment signal.
 
@@ -40,7 +39,15 @@ Only reviewed scopes have weights: positive integers totaling 100 per version. C
 ```text
 Trusted local MDX -> Next/Zod validates -> public JSON manifest
   -> offline Go CLI -> versioned snapshot -> static portfolio + Project Observatory
-                                          -> same-origin Go API / static fallback
+                                          -> local read-only Go API
+Opt-in local history -> same-origin Next adapter -> loopback Go API -> local PostgreSQL
+```
+
+The default site is snapshot-only. The optional local history UI leaves that snapshot in place when the API is unreachable. No hosted API, monitoring, telemetry, or private collection is enabled.
+
+Future components, subject to separate approval:
+
+```text
 GitHub Actions schedule -> concurrent Go worker
 Go API + worker -> pgx -> Supabase Postgres (project health)
 Go spans + metrics + slog bridge -> OTLP -> Grafana Cloud Tempo / Mimir / Loki
@@ -50,27 +57,23 @@ Consented events / voluntary introductions -> private Supabase schema + outbox
                                              -> authorized dashboard / notifications
 ```
 
-The API and site already share the static snapshot. The optional local history UI leaves that snapshot in place when the API is unreachable. Do not fabricate live data. A proposed GitHub Actions schedule would run the Go worker; keep monitoring out of request handlers. The proposed hosted Go service uses `net/http` and `pgx` with bounded pools, the Supabase pooler for serverless connections, and versioned Postgres migrations. Check Vercel Go support, same-origin routing, cold starts, execution limits, connection budgets, and provider quotas before committing to that host. Static delivery plus serverless avoids operating a persistent service, but accepts cold starts and scheduler jitter. No paid tier or spend is assumed.
+Do not fabricate live data. A proposed GitHub Actions schedule would run the Go worker; keep monitoring out of request handlers. Hosting evaluation should compare same-origin routing, Go support, cold starts, execution limits, connection budgets, and quotas before choosing a host or database. Static delivery plus serverless avoids operating a persistent service, but accepts cold starts and scheduler jitter. Services in the proposal are candidates, not requirements; no provider or spend is approved.
 
 The [local history Compose setup](docs/postgres.md) runs only PostgreSQL. A later observability stack may add Grafana, OpenTelemetry Collector, Tempo, Loki, and Prometheus for PromQL parity (not local Mimir). Version dashboards and alerts alongside their queries; add Terraform or Grafana Alloy only if provisioning or collection needs justify them.
 
-### API contract sketch
+### Implemented local API
 
-All paths below are under `/api/v1`. The seven read-only project, activity, and readiness routes, [Step 3 middleware](docs/phase-3.md), and local PostgreSQL history are merged through PR #8 (`9abdebf`). The [OpenAPI contract](api/openapi.yaml) specifies the responses; see the [REST walkthrough](docs/rest-api.md) for startup and examples. The API loads the tracked snapshot once. Project health is `not_monitored`. Monitoring, inspection, and HTTP writes are deferred; the default static site does not depend on the API.
+All paths below are under `/api/v1`. The [five Phase 3 steps](docs/phase-3.md) are merged through PR #9 (`c9de3aa`), after PR #10 (`bab05bb`) refined cancellation and logging. [Main CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50125035868). The [OpenAPI contract](api/openapi.yaml) specifies the seven read responses; see the [REST walkthrough](docs/rest-api.md) for startup and examples. The API loads the tracked snapshot once. The default static site does not depend on it.
 
 | Method | Path | Response or purpose |
 | --- | --- | --- |
 | GET | `/projects` | Public project summaries, stages, and snapshot versions |
 | GET | `/projects/{slug}` | Public project detail |
 | GET | `/projects/{slug}/progress` | Versioned scope and milestone evidence |
-| GET | `/projects/{slug}/health` | Approved target observations or explicit unknown/not monitored |
+| GET | `/projects/{slug}/health` | Explicitly `not_monitored` |
 | GET | `/projects/{slug}/history` | Up to 50 imported public scope and stage records; no monitoring history |
 | GET | `/activity` | Curated, dated public engineering notes |
 | GET | `/health` | API readiness, without internals or project uptime claims |
-| POST | `/inspections` | Opt in to an allowlisted demo scenario and get a short-lived handle |
-| GET | `/inspections/{handle}` | Caller-bound demo projection: pending, ready, or expired |
-| POST | `/events` | Consent-gated private analytics ingestion |
-| POST | `/introductions` | Separate voluntary introduction; no analytics consent required |
 
 Step 3 generates request IDs, logs only a bounded method and route template with status, duration, and outcome, and buffers the public snapshot response so panic recovery, a two-second deadline, and cancellation can discard incomplete output. A deadline yields `503 request_timeout`; cancellation attempts `503 request_canceled`, which a disconnected client might not receive. A single in-process token bucket starts with a burst of 60 and refills at 30 requests per second. It keeps no per-client state and is not a production traffic-control design. The local server drains active requests for up to five seconds on shutdown.
 
@@ -82,15 +85,19 @@ An offline importer validates the committed public snapshot and appends one narr
 
 The API's optional bounded `pgx` pool is lazy and only the history route uses it. A known slug gets `available` with a list (possibly empty) on success, or `unavailable` with `null` if the reader is unconfigured, fails, or exceeds the 750 ms read budget. Snapshot-backed routes and readiness do not depend on PostgreSQL.
 
-Step 5, verified locally and pending review, adds [opt-in import history](docs/observatory.md#optional-import-history) to the Observatory only. `OBSERVATORY_API_PORT` enables the control; production preview needs the same setting at build and startup. An opened panel requests a same-origin Next route that validates the project slug and parsed history before returning it. The adapter calls only the fixed loopback history endpoint, with no redirects, client credentials, or shared caching. Builds and initial page loads make no history requests. The UI labels rows with import time and source revision and notes when the latest projection differs from the snapshot. A match does not prove source sync, and scope version is not API version. No hosted database, external service, live monitoring, telemetry, or private data is in scope.
+Step 5 adds [opt-in import history](docs/observatory.md#optional-import-history) to the Observatory only. `OBSERVATORY_API_PORT` enables the control; production preview needs the same setting at build and startup. An opened panel requests a same-origin Next route that validates the project slug and parsed history before returning it. The adapter calls only the fixed loopback history endpoint, with no redirects, client credentials, or shared caching. Builds and initial page loads make no history requests. The UI labels rows with import time and source revision and notes when the latest projection differs from the snapshot. A match does not prove source sync, and scope version is not API version. No hosted database, external service, live monitoring, telemetry, or private data is in scope.
 
-### Private observability
+### Proposed API and telemetry
 
-Go emits OpenTelemetry spans and metrics and bridges sanitized `slog` records into OTLP. Grafana Cloud manages Tempo for traces, Mimir for Prometheus-compatible metric storage and queries, and Loki for logs. Push via OTLP; do not run a scraper against ephemeral functions. Bound queues, export deadlines, and shutdown flushes. Export failure must not block or fail a product request. Keep Grafana and its query credentials private.
+Future `/api/v1` capabilities include approved target observations, opt-in inspection (`POST /inspections` and caller-bound `GET /inspections/{handle}`), consent-gated `POST /events`, and a separate voluntary `POST /introductions`. These are not part of the implemented contract.
+
+#### Private observability
+
+The proposed Go instrumentation would emit OpenTelemetry spans and metrics and bridge sanitized `slog` records into OTLP. A managed stack could use Tempo for traces, Mimir for Prometheus-compatible metric storage and queries, and Loki for logs. Push via OTLP; do not run a scraper against ephemeral functions. Bound queues, export deadlines, and shutdown flushes. Export failure must not block or fail a product request. Keep Grafana and its query credentials private.
 
 Use low-cardinality route templates and bounded status/operation labels, not raw paths, handles, query strings, or IDs. Measure HTTP duration and errors, DB latency, missed worker runs, export failures, and data freshness. Carry context and deadlines across Go goroutines, with a bounded context for each scheduled run. Traces explain Go execution; they are not reports on scope completion, project uptime, or visitor activity. Do not synthesize traces for static page loads. Set SLOs only after collecting baselines.
 
-### Public project health
+#### Public project health
 
 Monitor only explicitly approved public URLs from configuration, never visitor inputs. Deduplicate by target and scheduled UTC slot. Distinguish success, target-attributable failure, monitor error, and missed slot; the last two are not eligible samples or incidents.
 
@@ -130,7 +137,7 @@ Persist the event and any notification intent in one transaction. Use a stable d
 
 1. **Static site.** Source is public; deployment is pending. Preserve six validated entries, four case-study routes, and 404s for archive/unknown slugs. Verify navigation without JavaScript, evidence links, desktop/mobile layouts, keyboard use, diagrams, resume, and public links. Review the exact file set and get approval before deploying; verify the resulting public URL separately.
 2. **Milestones and feed (released source).** The offline CLI adds Portfolio as the seventh Observatory entry, linking to the [repository](https://github.com/DeanDiCarlo/portfolio) with no featured row, archive row, or case-study route. GitHub source publication and verified deployment are separate milestones. Check scoring rules, deterministic snapshots, frozen/unknown state, keyboard evidence, and filtering without live services.
-3. **Read API, persistence, and static-first integration.** Follow the [five ordered PRs](docs/phase-3.md). Start with a byte-preserving core refactor, then a local read API and OpenAPI contract, middleware, local Postgres history, and optional history UI. Hosting and Supabase require separate approval.
+3. **Read API, persistence, and static-first integration (merged).** The [five ordered steps](docs/phase-3.md) delivered a byte-preserving core refactor, local read API and OpenAPI contract, middleware, local PostgreSQL history, and optional history UI. Next: visual refinement and hosting evaluation. Public deployment and provider use require separate approval.
 4. **OpenTelemetry and managed LGTM.** Verify sanitized spans, metrics, and logs in private Grafana and that export failures do not block requests. Version the dashboards and alerts; gather baselines before SLOs.
 5. **Public monitoring.** Approve targets and schedule the worker. Test deduplication, target versus monitor failure, missed slots, freshness, coverage, latency, and incidents.
 6. **Recorded Inspector.** Link a case-study demo to its recorded request. Verify the service map, waterfall spans, safe logs, and return to reading position. Test tab accessibility and provenance labels, and review fixtures for safe fields. No live execution required.

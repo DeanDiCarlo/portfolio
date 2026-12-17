@@ -6,15 +6,21 @@ This original vector combines a Griffith-inspired observatory with Pacific swell
 
 As a former HB Oiler and Miami RedHawk, I could nod to both in a future education detail: HB Oiler burnt orange as the existing accent, or a restrained Miami RedHawk red in that detail, not competing page accents. Use no official marks.
 
-Phase 2 adds Portfolio as the seventh Observatory entry. It links to the [public GitHub repository](https://github.com/DeanDiCarlo/portfolio), not a new case-study route or a featured home project. GitHub source publication and verified public deployment are separate milestones. Only FinSight has a reviewed score; archive scopes are frozen and unscored.
+Phase 2 added Portfolio as the seventh Observatory entry. It links to the [public GitHub repository](https://github.com/DeanDiCarlo/portfolio) and its [source releases](https://github.com/DeanDiCarlo/portfolio/releases), not a new case-study route or a featured home project. GitHub source publication and verified public deployment are separate milestones.
 
-The feature was included in the [v1.1.0 source release](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0) on 2026-12-17 UTC; the site has not been deployed. The page reads a [tracked snapshot](../generated/observatory.json) generated from curated notes and scope evidence with `npm run observatory` (Go 1.25 on `PATH`). By default there is no runtime service dependency, and there is no live monitoring. See [system design](../SYSTEM_DESIGN.md) for rules and acceptance criteria. Archive site links are optional and stay in reviewed MDX, outside the snapshot.
+The Observatory was included in [v1.1.0](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0) on 2026-12-17 UTC, still the latest source release. The site has not been publicly deployed. The page reads a [tracked snapshot](../generated/observatory.json) generated from curated notes and scope evidence with `npm run observatory` (Go 1.25 on `PATH`). By default there is no runtime service dependency, and there is no live monitoring. See [system design](../SYSTEM_DESIGN.md) for rules and acceptance criteria. Archive site links are optional and stay in reviewed MDX, outside the snapshot.
 
 No photos or third-party assets were used for this concept. For future photos, use my own images or get permission or a compatible license for public web use. Keep the source, creator, license or permission, and required credit with each asset before publication.
 
+## Scope estimates
+
+Only FinSight was scored in the v1.1.0 release. The unreleased closeout keeps its v1 estimate at 100% and moves the other six entries to v2. Each reviewed scope uses integer milestone weights totaling 100; only completed milestones with public evidence add to the estimate. RedBrick is at 90% with staging evidence, TEACh at 55% with a synthetic offline MVP, and Schneider Electric at 15% with a capstone proposal in discovery. None of these estimates implies acceptance, production deployment, uptime, or adoption.
+
+Halocline is frozen at 65% based on its documented explorer and synthetic benchmarking, not field validation. Muto is frozen at 90% based on built functionality, not user claims. Their remaining 35% and 10% represent unfinished original scope, not current plans or a list of missing features. Portfolio is at 40% of the full engineering platform, which includes public deployment, observability, monitoring, inspection, and privacy controls beyond the local foundations.
+
 ## Optional import history
 
-PR #8 (`9abdebf`) merged the [local PostgreSQL history](postgres.md) backend. The Observatory integration is verified locally and pending review. It is off by default, makes no network request at build or page load, and never replaces the snapshot. With no JavaScript the snapshot remains readable.
+All five [Phase 3 steps](phase-3.md) are merged. PR #8 (`9abdebf`) added the [local PostgreSQL history](postgres.md) backend. After PR #10 (`bab05bb`) refined cancellation and logging, PR #9 (`c9de3aa`) completed the Observatory integration; [main CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50125035868). History is off by default, makes no network request at build or page load, and never replaces the snapshot. The optional preview uses loopback, and with no JavaScript the default snapshot remains readable.
 
 For a local preview, run these commands with Go 1.25 on `PATH`:
 

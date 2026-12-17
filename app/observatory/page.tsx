@@ -44,7 +44,7 @@ export default function ObservatoryPage() {
           <h2 id="scope-title">Project scope</h2>
           <p className="label section-index">01 / {observatory.projects.length} entries</p>
         </div>
-        <p className="section-note">Only a reviewed scope receives a score. Archived and discontinued work is shown as a historical snapshot.</p>
+        <p className="section-note">I estimate progress by weighting milestones toward each project’s goal. These scores do not measure uptime or adoption. Archived and discontinued estimates are frozen.</p>
         <ol className="scope-list">
           {observatory.projects.map((entry, index) => {
             const project = projects.get(entry.slug);
@@ -60,7 +60,7 @@ export default function ObservatoryPage() {
                   <StageBadge stage={entry.stage} />
                   {entry.slug === "portfolio" && (
                     <div className="archive-actions">
-                      <a href={`${portfolioRepository}/releases/tag/v1.0.0`}>v1.0.0 source release <ArrowUpRight size={14} aria-hidden="true" /></a>
+                      <a href={`${portfolioRepository}/releases`}>Source releases <ArrowUpRight size={14} aria-hidden="true" /></a>
                     </div>
                   )}
                   {entry.frozen && project && <ArchiveLinks project={project} />}
