@@ -1,0 +1,47 @@
+---
+slug: finsight
+title: FinSight
+stage: Completed Study
+order: 1
+summary: Cited LLM readings of SEC filings added no measurable lift over simple filing word statistics.
+stack: [Python, SEC filings, Qwen]
+dates: December 2026
+role: Researcher and co-author
+collaborators: Nicholas Stanis
+diagram: "A filing becomes eligible at the first regular market open after SEC acceptance. At each decision, retrieval is restricted to eligible filings before ranking. Later returns are labels only."
+links:
+  - label: Study report
+    url: https://github.com/DeanDiCarlo/backdating-prediction-ai-project/blob/a5c8e0b/docs/report/final-report.tex
+  - label: Repository (default branch with mock scoring)
+    url: https://github.com/DeanDiCarlo/backdating-prediction-ai-project
+---
+
+## The question
+
+Nicholas Stanis and I wanted to know whether reading annual reports with a language model could improve a stock ranking, not just explain it convincingly. We asked whether the reading added information beyond market features and a cheap count of words. I built the point-in-time filing retrieval pipeline and co-authored the evaluation. Nicholas also scored a sample of held-out filings blind so we could compare the model’s readings with a human review.
+
+## Decisions
+
+<Decision number="01" title="Make filing availability a data constraint">
+
+I treated a 10-K as usable from the first regular market open after its SEC acceptance time, not from the period it described. At each quarterly decision, the pipeline took the newest eligible filing. Walk-forward training only used earlier decisions whose outcome windows had already closed. That meant giving up some rows or some recent data rather than letting information cross the decision boundary.
+
+</Decision>
+
+<Decision number="02" title="Give the model a cheap baseline to beat">
+
+We compared three models on the same stock-quarters: prices alone, prices plus Risk Factors word statistics, and those same features plus the model’s cited reading. The prototype used embedding retrieval; the final study selected short passages by rule to make it easier to see what the model had actually read. We dropped scores that cited passages the model had not been shown. That check verified that a passage existed, not that it justified the score.
+
+</Decision>
+
+<Decision number="03" title="Lock one test after exploration">
+
+We explored prompts and features on 100 companies, then specified one primary comparison before reading the remaining 425. We added only the mean Management’s Discussion and Analysis (MD&A) score to the word-statistics baseline, using masked filings, logistic regression, and a 12-month horizon. We masked names, tickers, and years to reduce obvious identity cues, not to claim that memorization was impossible.
+
+</Decision>
+
+<h2 id="results">Results</h2>
+
+The held-out score added no measurable lift over filing word statistics. No tested portfolio was statistically distinguishable from SPY. The result does not establish that filing text is useless. It says that this reading setup did not beat the cheaper text baseline in this test.
+
+The historical sample excludes some companies that were later delisted or acquired. We tested one small model on annual reports, and overlapping 12-month return windows make uncertainty harder to estimate. The public repository’s default scoring is mocked; the pinned study report describes the actual comparison and its limitations.

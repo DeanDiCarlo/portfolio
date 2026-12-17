@@ -1,0 +1,36 @@
+---
+slug: schneider-electric
+title: Schneider Electric
+stage: Discovery
+order: 4
+summary: A senior capstone exploring offline retrieval and cited troubleshooting guidance for QA staff and technicians.
+stack: [Proposed hybrid retrieval, PFMEAs, Plain-text Salesforce records]
+dates: August 2026 to May 2027 (target)
+role: Senior capstone team member
+collaborators: Four-person Miami University team and Schneider Electric
+diagram: "Proposed flow: approved PFMEA and conversation excerpts feed offline hybrid retrieval. QA staff or technicians review cited evidence before using any suggested steps."
+---
+
+## The open question
+
+Our four-person capstone team is exploring how QA staff and technicians might find relevant past fixes and process risks without having to know where they were recorded. We are considering Process Failure Mode and Effects Analyses (PFMEAs) and plain-text Salesforce conversations as sources. Can the system surface useful evidence and make the boundaries of that evidence obvious enough for a person to review?
+
+## Design choices to test
+
+<Decision number="01" title="Start with offline hybrid retrieval">
+
+Our proposed design combines lexical and semantic retrieval over approved source material. I want exact terms to remain findable without requiring people to use the same phrasing as the source. The question is whether combining the two improves the evidence we retrieve enough to justify the added complexity. Plain-text conversations would be inputs, not a live Salesforce integration.
+
+</Decision>
+
+<Decision number="02" title="Put review before use">
+
+If the project moves from retrieval to drafting step-by-step guidance, I want the person reading it to be able to inspect the cited excerpts and identify where the sources disagree or do not cover the issue. A plausible draft is not evidence that a fix applies. We still need to agree with stakeholders when to withhold a suggestion and who should review it.
+
+</Decision>
+
+## What would count as progress
+
+First, confirm which source material can be used, how representative it is, and what questions staff actually need answered. Then agree on evaluation examples, how to judge whether the right evidence was retrieved, and when a response should abstain. I would check retrieval separately from any generated guidance so a fluent answer cannot stand in for a good source match.
+
+This is a proposal in discovery. We do not have production data access, a shipped system, a live Salesforce integration, or measured results. Our capstone target is May 2027.

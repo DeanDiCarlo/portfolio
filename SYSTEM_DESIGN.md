@@ -1,0 +1,140 @@
+# Portfolio system design
+
+## Static launch
+
+The engineering notebook gives a recruiter a quick read on what exists and an engineer a closer look at decisions, evidence, and limitations. At launch, `/` features FinSight, RedBrick, and TEACh in that order, separates Schneider Electric as work in progress, then shows experience and the archive. `/about` covers education, credentials, and verification practice. `/dean-dicarlo-general.pdf` serves the general resume, pending publication review. `/projects/[slug]` generates only for entries with bodies: four case studies at launch, no Halocline or Muto page, and 404s for unknown slugs.
+
+One loader reads trusted local MDX with gray-matter, validates strict Zod frontmatter, rejects duplicate slugs, and sorts the index and routes. The server evaluates project bodies with `@mdx-js/mdx` and `Decision` at build time. The design uses Next.js App Router, TypeScript, Tailwind, local fonts, and authored technical diagrams. The static launch has no runtime GitHub access, external content source, CMS, database, auth, or live AI sandbox. Phase 1 is implemented locally, not published. The initial target is a free generated Vercel URL after public-file review and explicit approval. All later phases below are proposals, not implemented features or authorization to provision providers.
+
+The [interaction design](INTERACTION_DESIGN.md) records the later demo-to-Inspector flow and deferred stretch goals for Command, Ask, and model-assisted discovery. Phase 1 uses ordinary links, including stable case-study evidence anchors. There is no discovery dialog or placeholder demo, and no dependency on a Go API, telemetry service, or model provider.
+
+## Proposed: Project Observatory
+
+`/observatory` would show a project index with expandable milestone evidence and a curated, dated engineering log. Home and project details would show smaller summaries. Stage, scope completion, public operational health, and engineering activity are independent: a completed study need not have a monitored service, and a working endpoint does not mean a project is finished. The log is written and reviewed in source; never auto-publish commits or pull from private repositories.
+
+The scope for each completion model needs a concrete definition of done:
+
+| Project | Definition of done for the documented scope |
+| --- | --- |
+| FinSight | Research evaluation, comparisons, findings, and limitations documented. A negative result can complete the study. |
+| RedBrick | Client acceptance and verified production cutover; staging parity and migration alone do not qualify. |
+| TEACh | Authorized deployment and verified staff workflows; synthetic demo results alone do not qualify. |
+| Schneider Electric | Capstone deliverables completed and accepted by stakeholders. |
+| Halocline | Original research and app deliverables documented and evidenced, without implying field validation. |
+| Muto | Freeze the last documented scope and status; discontinuation alone implies no percentage. |
+| Portfolio | A versioned, reviewed release verified at its public URL. |
+| Observatory | Verified API and static fallback, with telemetry and privacy controls verified before telemetry is enabled. |
+
+### Proposed metadata (not accepted today)
+
+The current strict Zod schema rejects these fields. A separate schema change and fixtures are required before authoring them:
+
+```yaml
+progress:
+  scope: "Illustrative release"
+  version: 1
+  milestones:
+    - {name: Write the public case study, weight: 40, status: complete}
+    - {name: Review public evidence, weight: 60, status: blocked}
+blocker: Evidence review is pending.
+nextMilestone: Review public evidence.
+activity:
+  - date: "2026-12-01"
+    title: Case study drafted
+    detail: Wrote the decision and limitations sections.
+```
+
+Weights are positive integers totaling 100 per version. Completion is the sum of `complete` weights; `pending`, `in-progress`, and `blocked` contribute zero. Missing or unreviewed scope is **unknown**, not 0%. Freeze discontinued work at its last documented scope, or unknown if none exists. When scope or weights change, increment the version and retain prior snapshots with the reason; do not silently rewrite history. Expandable milestone evidence cites reviewed public sources or public verification summaries, not private records.
+
+## Platform architecture
+
+```text
+Trusted local MDX -> Next/Zod validates -> public JSON manifest
+  -> offline Go CLI -> versioned snapshot -> static portfolio + Project Observatory
+                                          -> same-origin Go API / static fallback
+GitHub Actions schedule -> concurrent Go worker
+Go API + worker -> pgx -> Supabase Postgres (project health)
+Go spans + metrics + slog bridge -> OTLP -> Grafana Cloud Tempo / Mimir / Loki
+                                          -> private Grafana
+Opt-in demo -> Go public projection -> Platform Inspector
+Consented events / voluntary introductions -> private Supabase schema + outbox
+                                             -> authorized dashboard / notifications
+```
+
+The CLI builds a deterministic snapshot from approved fields with no network access. Share it between static pages and the API, show when it was generated, and fall back to it if the API is unreachable. Do not fabricate live data. GitHub Actions runs CI and schedules the Go worker; keep monitoring out of request handlers. Go uses `net/http` and `pgx` with bounded pools, the Supabase pooler for serverless connections, and versioned Postgres migrations. Check Vercel Go support, same-origin routing, cold starts, execution limits, connection budgets, and provider quotas before committing to that host. Static delivery plus serverless avoids operating a persistent service, but accepts cold starts and scheduler jitter. No paid tier or spend is assumed.
+
+Future optional local Compose: Next.js, Go, Postgres, Grafana, OpenTelemetry Collector, Tempo, Loki, and Prometheus for PromQL parity (not local Mimir). Version dashboards and alerts alongside their queries; add Terraform or Grafana Alloy only if provisioning or collection needs justify them.
+
+### API contract sketch
+
+All paths below are under `/api/v1`. Publish an OpenAPI contract with the API phase and check implementation against it.
+
+| Method | Path | Response or purpose |
+| --- | --- | --- |
+| GET | `/projects` | Public project summaries, stages, and snapshot versions |
+| GET | `/projects/{slug}` | Public project detail |
+| GET | `/projects/{slug}/progress` | Versioned scope and milestone evidence |
+| GET | `/projects/{slug}/health` | Approved target observations or explicit unknown/not monitored |
+| GET | `/projects/{slug}/history` | Public scope and stage changes, plus historical availability, coverage, latency and incidents when monitored |
+| GET | `/activity` | Curated, dated public engineering notes |
+| GET | `/health` | API readiness, without internals or project uptime claims |
+| POST | `/inspections` | Opt in to an allowlisted demo scenario and get a short-lived handle |
+| GET | `/inspections/{handle}` | Caller-bound demo projection: pending, ready, or expired |
+| POST | `/events` | Consent-gated private analytics ingestion |
+| POST | `/introductions` | Separate voluntary introduction; no analytics consent required |
+
+Use request IDs, sanitized structured `slog` fields, panic recovery, context deadlines, rate limits, and bounded body sizes. Return a consistent 404 for unknown slugs. Use versioned ETags and bounded caching for public project reads; health freshness must survive cache age. Set `Cache-Control: no-store` on inspection, event, introduction, and private dashboard responses. Never log raw event payloads, identifying request data, or sensitive URLs.
+
+### Private observability
+
+Go emits OpenTelemetry spans and metrics and bridges sanitized `slog` records into OTLP. Grafana Cloud manages Tempo for traces, Mimir for Prometheus-compatible metric storage and queries, and Loki for logs. Push via OTLP; do not run a scraper against ephemeral functions. Bound queues, export deadlines, and shutdown flushes. Export failure must not block or fail a product request. Keep Grafana and its query credentials private.
+
+Use low-cardinality route templates and bounded status/operation labels, not raw paths, handles, query strings, or IDs. Measure HTTP duration and errors, DB latency, missed worker runs, export failures, and data freshness. Carry context and deadlines across Go goroutines, with a bounded context for each scheduled run. Traces explain Go execution; they are not reports on scope completion, project uptime, or visitor activity. Do not synthesize traces for static page loads. Set SLOs only after collecting baselines.
+
+### Public project health
+
+Monitor only explicitly approved public URLs from configuration, never visitor inputs. Deduplicate by target and scheduled UTC slot. Distinguish success, target-attributable failure, monitor error, and missed slot; the last two are not eligible samples or incidents.
+
+Observed availability is successful samples divided by eligible samples (successes plus target failures). Show eligible samples versus scheduled slots as coverage for UTC 24h, 7d, and 30d windows. Report last success, median and p95 latency for successful samples, and observed incidents with gaps made explicit. With no eligible data or no eligible observation in more than two intervals, show **unknown**; keep last success and timestamped history separate from current status. Unmonitored is not healthy or unhealthy.
+
+## Proposed: Platform Inspector
+
+The public Inspector has **Traces**, **Logs**, **Metrics**, and **Architecture** tabs. Ship reviewed recordings first and label **recorded**, **simulated**, and **live** distinctly. Example scenarios: serve a project snapshot, fall back when its optional health lookup fails, and simulate a missed monitor slot. Never create synthetic telemetry and label it live.
+
+Live runs require explicit opt-in. A rate-limited `POST /api/v1/inspections` accepts only an allowlisted scenario key, launches an isolated demo run, and issues a short-lived opaque handle bound to the caller. `GET /api/v1/inspections/{handle}` returns pending, ready, or expired, with no caching; other callers cannot resolve the handle. Set deadlines on execution and retrieval. On timeout or unavailable telemetry, label the reason and offer the recorded fallback explicitly.
+
+The Go server reads only that run’s bounded Tempo/Loki data and emits a fixed public projection: allowlisted operation names and safe events, relative timing, and local span/parent IDs. Never expose raw telemetry fields, query or search controls, secrets, internal URLs, or other users’ data. The Metrics tab uses separately queried aggregate Mimir series from approved demo metrics only when volume is sufficient; otherwise it says unavailable. No public Grafana or telemetry search.
+
+## Proposed: private Career Intelligence Dashboard
+
+This is independent of public Observatory and Inspector functionality and is **off by default**. Before opt-in, store only the essential consent choice; no optional cookies or analytics collection. Offer **Accept**, **Decline**, and **Preferences**, and a footer control to withdraw later. Withdrawal stops collection and processing for that consent, clears optional cookies, and supports a deletion workflow for eligible stored records and pending notifications. Complete retention, legal, and provider-log reviews before enabling any collection.
+
+- **Analytics:** Session analytics after opt-in is distinct from a separately optional pseudonymous returning-browser cookie. Collect only disclosed, allowlisted page/project activity, time, and click categories (resume, repo, demo); a click is not a download. If approved, coarse region/device and campaign/referrer categories may be collected, not individual referring links. Anonymous aggregate reports are distinct from pseudonymous records; do not infer a person or count unique people from a browser token. No raw IP collection or storage in the analytics application, fingerprinting, re-identification, or joins to logs or traces.
+- **Introductions:** Accept self-reported contact details, role, and message through `POST /api/v1/introductions`, separately from consent-gated `POST /api/v1/events`. Never identify someone via cookies. A distinct opt-in may attach only the current consented visit to an introduction, never previous visits.
+- **Access and delivery:** Put consented events, introductions, and a transactional outbox in a separate private Supabase schema. Use owner-only Supabase Auth and RLS, including private Realtime subscriptions; recent activity is not proof anyone is online. An outbox worker uses idempotent retries and deduplication, checks withdrawal/deletion before sending, and delivers daily digests and introduction alerts with minimal data to authorized recipients or scope-limited agents only. Confirm Dots/Career Agent webhook versus polling or MCP; Resend is optional and unapproved. No automatic outreach.
+
+### Activity feed and notification contract
+
+The private feed shows recent consented activity with UTC timestamps and an explicit last-update time. Use campaign categories such as `linkedin`, `github`, `resume`, or `career-fair`, never contact-specific tracking links. Keep this feed separate from the public engineering log.
+
+| Event | Meaning and delivery |
+| --- | --- |
+| `visitor.session_started` | First consented activity in a session. Optional arrival alert to the owner, off by default. |
+| `visitor.returned` | Recognized browser with separate return permission, not a verified person. |
+| `project.viewed`, `resume.clicked`, `inspector.opened` | Consented engagement for the private feed and daily totals. Opening the Inspector never implies analytics consent. |
+| `visitor.introduced` | Voluntary submission. Notify the owner without copying contact details into the notification. |
+| `daily.summary_ready` | Aggregate digest for the owner or an explicitly authorized integration. |
+
+Persist the event and any notification intent in one transaction. Use a stable delivery ID per destination for retry deduplication. Start with the private dashboard; the integration contract must define authorized fields, revocation, and delivery retries before connecting an agent. Keep portfolio use fully available after declining analytics.
+
+## Phases and acceptance
+
+1. **Finish static site.** Six validated entries, four case-study routes, and 404s for archive/unknown slugs. Verify ordinary navigation without JavaScript, stable evidence links, desktop/mobile layouts, keyboard use, diagrams, resume, and public links, all without live services. Review the exact public set and get approval before publishing.
+2. **Milestones and feed.** Extend Zod, emit a reviewed public JSON manifest, and build the Go CLI and static snapshot. Test weight validation, frozen/unknown scope, version changes, and the Observatory UI against fixtures with no network.
+3. **Go API and Supabase.** Validate the initial host’s limits, test versioned migrations and pool behavior, and publish OpenAPI for the read routes. Contract tests verify response shapes and the static fallback on API/DB failure.
+4. **OpenTelemetry and managed LGTM.** Verify sanitized spans, metrics, and logs in private Grafana and that export failures do not block requests. Version the dashboards and alerts; gather baselines before SLOs.
+5. **Public monitoring.** Approve targets and schedule the worker. Test deduplication, target versus monitor failure, missed slots, freshness, coverage, latency, and incidents.
+6. **Recorded Inspector.** Link a case-study demo to its recorded request. Verify the service map, waterfall spans, safe logs, and return to reading position. Test tab accessibility and provenance labels, and review fixtures for safe fields. No live execution required.
+7. **Live Inspector.** Link the opted-in demo request to the same inspection and return flow. Test caller isolation, allowlisting, rate limits, handle expiration, telemetry projection, and the explicitly labeled recorded fallback on timeout or failure. Navigation and reading remain usable if the live path fails.
+8. **Private consent analytics and notifications.** Complete review before enabling. Test no tracking before opt-in, withdrawal and deletion, introductions without analytics and separate visit-attachment consent, Auth/RLS and private Realtime, and outbox retry, deduplication, and suppression after withdrawal.
+9. **Platform case study.** Publish only reviewed evidence for the verified API, fallback, monitoring, Inspector, and privacy controls. Explain costs and tradeoffs without inventing measurements or adoption.

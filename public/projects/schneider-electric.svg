@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 96" fill="none">
+  <g stroke="#a39c8c" stroke-width=".65" stroke-dasharray="1 3">
+    <path d="M14 25h252M14 49h252M14 73h252"/>
+  </g>
+  <g stroke="#282722" stroke-width="1.05" stroke-linejoin="round">
+    <path d="M15 17h80v17H15zm0 48h80v17H15z"/>
+    <path d="M95 25h11v18l7 6h10m-28 24h11V55l7-6m6-3 4 3-4 3"/>
+    <path d="M125 33h58v32h-58zm5-4h48m-48 40h48"/>
+    <path d="M183 49h34m-5-3 5 3-5 3"/>
+    <path d="M228 32h22l5 5v25h-27zm22 0v6h5m-22 6h16m-16 5h12"/>
+  </g>
+  <path d="M223 28h38v38h-38z" stroke="#ad421d" stroke-width=".9" stroke-dasharray="2 2"/>
+  <path d="m239 55 3 3 7-7" stroke="#ad421d" stroke-width="1.1"/>
+  <g fill="#282722" font-family="monospace" font-size="8">
+    <text x="55" y="28" text-anchor="middle">PFMEAs</text>
+    <text x="55" y="76" text-anchor="middle">CONVERSATIONS</text>
+    <text x="154" y="47" text-anchor="middle">HYBRID</text>
+    <text x="154" y="57" text-anchor="middle">RETRIEVAL</text>
+  </g>
+  <text x="242" y="80" fill="#ad421d" text-anchor="middle" font-family="monospace" font-size="8">HUMAN REVIEW</text>
+</svg>

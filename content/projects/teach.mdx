@@ -1,0 +1,46 @@
+---
+slug: teach
+title: TEACh
+stage: Local MVP
+order: 3
+summary: An offline student-support prototype cites synthetic records and flags evidence gaps instead of filling them in.
+stack: [Next.js, FastAPI, SQLite, Docker Compose]
+dates: August 2026 to present
+role: Technology & Strategy Consultant, technical lead
+collaborators: 1902 Consulting and TEACh Cincinnati
+diagram: "A student-support question can yield a cited finding, a missing-evidence gap, or a conflict that needs human review. The example below uses invented dates."
+---
+
+## How it started
+
+Through 1902 Consulting, our team worked with TEACh Cincinnati on student-support workflows. In interviews, we looked at what staff need to know to follow up with a student, like what is still missing or which deadline applies. I wanted the prototype to make it easy to check an answer against a record rather than just make the answer sound certain.
+
+## Decisions
+
+<Decision number="01" title="Make the demo independent of live systems">
+
+I packaged the Next.js and FastAPI MVP as a local Docker Compose demo with synthetic SQLite records, offline sign-in, and mock inference. That keeps the demo repeatable without institutional access and lets us exercise the behavior around records and citations. It does not tell us how a live model, real records, or institutional connectors would behave.
+
+</Decision>
+
+<Decision number="02" title="Keep missing and conflicting evidence visible">
+
+We distinguish a supported finding from a missing record or a disagreement. A finding links to its source. If applicable records disagree on the deadline, the workflow flags the conflict rather than choosing a date. The person reading the answer can compare the records before acting.
+
+</Decision>
+
+## Walkthrough: a fictional deadline
+
+**Question:** When is the application packet due?
+
+**Finding:** The synthetic schedule lists May 14, 2041. [See the illustrative source record](#synthetic-schedule).
+
+If a second applicable record instead lists May 21, 2041 for that same packet, the workflow would report a conflict rather than recommend either date. This walkthrough is an illustration of the behavior, not a live demo or a real student record.
+
+<h3 id="synthetic-schedule">Illustrative source record</h3>
+
+> Fictional program schedule · application packet deadline · May 14, 2041
+
+## Evidence and what remains
+
+The deliverable is an offline MVP that lets us exercise the workflows with synthetic data and inspect their evidence and gaps. It is not a production deployment or an institutional integration, and it does not establish FERPA compliance. The next milestone is validating with staff which workflows and source records they need before any separately authorized work with institutional systems or data.

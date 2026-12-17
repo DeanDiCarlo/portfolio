@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 96" fill="none">
+  <g stroke="#a39c8c" stroke-width=".65">
+    <path d="M13 18h252M13 47h252M13 76h252" stroke-dasharray="1 3"/>
+  </g>
+  <g stroke="#282722" stroke-width="1.05" stroke-linejoin="round">
+    <path d="M16 36h67v22H16zm67 11h27m0-29v58m0-58h55m-55 29h55"/>
+    <path d="m161 15 4 3-4 3m0 23 4 3-4 3"/>
+    <circle cx="110" cy="47" r="2.8" fill="#f8f5ed"/>
+    <path d="M171 10h11l4 4v12h-15zm11 0v5h4m-12 4h9m-9 3h6"/>
+    <path d="M171 40h15v14h-15zm4 7h7" />
+  </g>
+  <g stroke="#ad421d" stroke-width="1.1" stroke-linejoin="round">
+    <path d="M110 76h55m-4-3 4 3-4 3m14-10 8 14h-16z"/>
+    <path d="M179 74v4m0 2v1"/>
+  </g>
+  <g fill="#282722" font-family="monospace" font-size="8">
+    <text x="49" y="50" text-anchor="middle">QUESTION</text>
+    <text x="193" y="21">CITED FINDING</text>
+    <text x="193" y="50">MISSING RECORD</text>
+  </g>
+  <text x="193" y="79" fill="#ad421d" font-family="monospace" font-size="8">CONFLICT</text>
+</svg>
