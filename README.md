@@ -58,8 +58,14 @@ Use only filings available by the decision date.
 
 `Decision` is available in MDX without an import. `links` is optional and accepts HTTPS URLs. Omit `diagram` if there is no illustration; otherwise, put a reviewed SVG at `public/projects/<slug>.svg` and use `diagram` as its case-study caption. Explain the figure’s essential information in text.
 
+## Review workflow
+
+Branch from current `main` for each change and use Conventional Commits, such as `docs: clarify the portfolio roadmap`. With authorization, push the branch and open a pull request against `main` using the [PR template](.github/pull_request_template.md). Review inline. Reply to each finding with the fix and verification evidence before resolving the thread.
+
+Wait for green CI and explicit owner approval before merging. Squash merge is recommended. This is the project’s review process, not a claim that GitHub settings enforce it.
+
 ## Checkpoint
 
-**Implemented locally:** Home, About, four static case studies with diagrams, two home-only archive summaries, and the general resume PDF. The site uses ordinary navigation and does not call a backend.
+**Published source:** The [public GitHub repository](https://github.com/DeanDiCarlo/portfolio) contains Home, About, four static case studies with diagrams, two home-only archive summaries, and the general resume PDF. The site uses ordinary navigation and does not call a backend. It is not deployed to Vercel.
 
-**Next:** Review the local preview and exact public file set, including the PDF’s contact details and project claims, and get explicit approval before publishing. The Observatory and related platform work are proposals in the [system design and roadmap](SYSTEM_DESIGN.md). Command, Ask, and any model-assisted discovery are deferred stretch goals in the [interaction design](INTERACTION_DESIGN.md).
+**Next:** Review the preview and public file set, including the PDF’s contact details and project claims, and get explicit approval before deployment. See the [system design and roadmap](SYSTEM_DESIGN.md) and the proposed [Observatory design](docs/observatory.md). Command, Ask, and any model-assisted discovery are deferred stretch goals in the [interaction design](INTERACTION_DESIGN.md).

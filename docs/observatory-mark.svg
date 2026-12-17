@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" role="img" aria-labelledby="mark-title mark-desc">
+  <title id="mark-title">Pacific Observatory</title>
+  <desc id="mark-desc">An ink-drawn Art Deco observatory with a ribbed central dome and two smaller telescope domes stands above layered Pacific swells. A small burnt-orange star hangs above the center.</desc>
+  <defs>
+    <g id="observatory-wing" stroke="#25251f" stroke-linejoin="round">
+      <path fill="#f0eadf" stroke-width="1.4" d="M143 188v-47h15v-5h26v-6h50v-7h32v65Z"/>
+      <path fill="#f8f5ed" d="M143 141h123v5H143Zm6 36h117v5H149Z"/>
+      <path fill="#25251f" stroke="none" d="M163 150h99v25h-99Z"/>
+      <path fill="#f8f5ed" stroke-width=".9" d="M164 147h10v32h-10Zm16 0h9v32h-9Zm16 0h9v32h-9Zm16 0h9v32h-9Zm16 0h9v32h-9Zm16 0h9v32h-9Z"/>
+      <path fill="none" stroke-width=".6" d="M167 152v22m16-22v22m16-22v22m16-22v22m16-22v22m16-22v22"/>
+      <path fill="none" stroke-width=".7" d="M187 134h43m8-7h25m-83 61h82"/>
+    </g>
+    <g id="observatory-tower" stroke="#25251f" stroke-linejoin="round">
+      <path fill="#e9e1d3" stroke-width="1.35" d="M103 188v-45h56v45Z"/>
+      <path fill="#f8f5ed" stroke-width="1.1" d="M99 143v-7h64v7Zm2 40h60v6h-60Z"/>
+      <path fill="#f0eadf" stroke-width="1.15" d="M103 135c0-16 12-29 28-29s28 13 28 29Z"/>
+      <path fill="none" stroke-width=".7" d="M108 135c1-14 9-24 19-28m-11 28c1-13 6-23 12-28m18 28c-1-13-6-23-12-28m20 28c-1-14-9-24-19-28"/>
+      <path fill="#25251f" stroke="none" d="M129 107h4v27h-4z"/>
+      <path fill="none" stroke-width=".7" d="M130.8 109v23" stroke="#f8f5ed"/>
+      <path fill="#f8f5ed" stroke-width="1.05" d="M108 149h8v29h-8Zm39 0h8v29h-8Z"/>
+      <path fill="#25251f" stroke="none" d="M123 178v-19q8-9 16 0v19Z"/>
+      <path fill="none" stroke="#e9e1d3" stroke-width=".7" d="M131 157v20m-7-13h14"/>
+      <path fill="none" stroke-width=".7" d="M105 146h51m-51 34h51"/>
+    </g>
+  </defs>
+
+  <path fill="#f8f5ed" d="M0 0h600v300H0z"/>
+  <g fill="none" stroke="#b5a995" stroke-width=".65">
+    <path d="M43 194h514m-505-4v8m496-8v8"/>
+    <path d="M67 189h26m414 0h26"/>
+    <path d="M88 179h7m-13-7h11m412 7h7m-5-7h11" opacity=".65"/>
+  </g>
+  <path fill="#ad421d" d="M300 20c1.3 7.8 3.2 9.7 11 11-7.8 1.3-9.7 3.2-11 11-1.3-7.8-3.2-9.7-11-11 7.8-1.3 9.7-3.2 11-11Z"/>
+
+  <use href="#observatory-wing"/>
+  <use href="#observatory-wing" transform="translate(600 0) scale(-1 1)"/>
+  <use href="#observatory-tower"/>
+  <use href="#observatory-tower" transform="translate(600 0) scale(-1 1)"/>
+
+  <g stroke="#25251f" stroke-linejoin="round">
+    <path fill="#e9e1d3" stroke-width="1.4" d="M249 187v-63h102v63Z"/>
+    <path fill="#f0eadf" stroke-width="1.45" d="M248 116c1-33 22-57 52-57s51 24 52 57Z"/>
+    <path fill="#f8f5ed" stroke-width="1" d="M294 60v-6h3v-4h6v4h3v6Z"/>
+    <g fill="none" stroke-width=".85">
+      <path d="M255 116c1-28 17-52 39-56m-30 56c2-26 14-50 32-56m-22 56c1-25 9-47 23-56m-11 56c0-25 5-45 12-56"/>
+      <path d="M345 116c-1-28-17-52-39-56m30 56c-2-26-14-50-32-56m22 56c-1-25-9-47-23-56m11 56c0-25-5-45-12-56"/>
+      <path d="M300 60v56m-45-15c15-7 75-7 90 0" opacity=".6"/>
+    </g>
+    <path fill="#25251f" stroke="none" d="M248 113h104v3H248z"/>
+    <path fill="#f8f5ed" stroke-width="1.15" d="M243 116h114v6H243Zm4 6h106v8H247Zm-2 56h110v8H245Z"/>
+    <path fill="none" stroke-width=".65" d="M253 126h94m-94 9h94m-94 39h94m-96 8h98"/>
+    <path fill="#f8f5ed" stroke-width="1.05" d="M253 139h8v36h-8Zm15 0h8v36h-8Zm56 0h8v36h-8Zm15 0h8v36h-8Z"/>
+    <path fill="none" stroke-width=".65" d="M256 144v26m15-26v26m60-26v26m15-26v26"/>
+    <path fill="#f8f5ed" stroke-width="1.2" d="M279 178v-27l8-8h26l8 8v27Z"/>
+    <path fill="#25251f" stroke="none" d="M285 178v-24l5-5h20l5 5v24Z"/>
+    <path fill="none" stroke="#f8f5ed" stroke-width=".75" d="M293 155v22m7-26v26m7-22v22m-21-15h28"/>
+    <path fill="#e9e1d3" stroke-width="1.15" d="M99 189h402v5H99Z"/>
+    <path fill="#f8f5ed" stroke-width="1" d="M281 183h38v4h10v4h10v4h10v4h-98v-4h10v-4h10v-4h10Z"/>
+    <path fill="none" stroke-width=".7" d="M273 190h54m-64 4h74m-85 4h96"/>
+  </g>
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="#efe9dc" d="M61 219c53 9 87-11 124-15 37-4 64 12 105 21 44 10 72 6 107-9 45-19 81-12 142 7-62-10-99-10-138 10-37 19-80 20-123 10-37-8-63-24-101-19-42 6-73 11-116-5Z"/>
+    <path fill="#efe9dc" d="M146 258c40-6 65-18 101-12 37 6 73 25 127 14 24-5 43-11 75-11-33 4-55 14-76 19-51 13-92-5-125-11-34-7-64 3-102 1Z"/>
+    <g stroke="#25251f">
+      <path stroke-width=".8" d="M52 209c49 10 101-10 144-8 38 2 66 17 104 21 32 4 57 3 78-4"/>
+      <path stroke-width="1.55" d="M55 218c50 13 87-6 119-12 42-8 74 11 113 20 45 10 76 6 112-10 46-21 92-10 147 11"/>
+      <path stroke-width=".85" d="M66 226c48 12 88-4 118-9 33-5 61 8 97 19 46 14 85 9 120-7 47-22 90-17 132-4"/>
+      <path stroke-width=".65" d="M80 233c26 5 42 4 63 0m20-3c36-9 62-5 84 1m38 14c51 15 93-4 114-11m44-14c27-6 61-3 79 3"/>
+      <path stroke-width="1.15" d="M95 245c85-2 116-24 164-8 44 15 74 29 118 16 33-10 68-25 112-20"/>
+      <path stroke-width=".7" d="M109 249c69 4 107-21 158-4 31 11 64 22 99 14m19-3c32-10 55-20 95-19"/>
+      <path stroke-width=".9" d="M136 259c50-1 69-16 109-10 29 4 75 27 125 17 23-4 54-15 87-17"/>
+      <path stroke-width=".65" d="M173 268c27 1 51-7 78-2 28 5 54 17 94 11m20-3c18-3 33-8 52-11"/>
+      <path stroke-width=".6" d="M202 273c43-7 60 1 96 8m-68-4c19-1 39 4 57 6"/>
+    </g>
+  </g>
+</svg>

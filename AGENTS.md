@@ -7,7 +7,7 @@ This is the canonical startup and handoff guide for Codex and other coding agent
 - `app/`: App Router pages, shared shell, metadata, and global styles.
 - `lib/projects.ts`: strict frontmatter validation, unique slugs, and ordering. `content/projects/`: trusted local MDX and the source of truth for project facts.
 - `components/`: project summaries, stage badges, decision blocks, and the hero illustration.
-- `public/`: resume PDF pending publication review and future project illustrations. Assume every file in the repository could become public.
+- `public/`: resume PDF and project illustrations. The GitHub repository is already public; the site is not deployed to Vercel. Treat every file added to the repository as public.
 
 ## Content, design, and disclosure
 
@@ -21,8 +21,9 @@ This is the canonical startup and handoff guide for Codex and other coding agent
 - Use synthetic fixtures and reviewed, sanitized demo projections only. Never use live visitor data or private telemetry in fixtures, screenshots, or tests. Keep Grafana and owner analytics private; never expose raw telemetry, consent records, or cross-user data.
 - Do not provision providers, enable tracking, or send live events without explicit approval. Before enabling consented features, verify decline, withdrawal, deletion, restricted reads, and safe failure/fallback against the system design.
 
-## Checks and handoff
+## Review, checks, and handoff
 
+- Start a branch from current `main` for each change. Use Conventional Commits. With authorization, push the branch and open a PR against `main` using the [PR template](.github/pull_request_template.md). Review inline and reply with the fix and evidence before resolving a thread. Wait for green CI and explicit owner approval before merging; squash is recommended. Do not assume GitHub settings enforce this process.
 - Docs only: check local links, formatting, and file scope; no build needed.
 - Content, schema, or UI: run `npm run lint`, `npx tsc --noEmit`, and `npm run build`. Preview affected routes at desktop and mobile widths; check links, PDF delivery, keyboard focus, overflow, and accessibility as relevant. Route changes must preserve four full case-study routes at launch, no empty archive pages, and 404s for unknown slugs.
 - Future Go changes: run `go test ./...` once a Go module exists. Use local doubles and check consent, projection boundaries, or exporter failure behavior when those contracts change.
