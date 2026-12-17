@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ObservatoryProject } from "@/lib/observatory";
 
 const statuses = {
@@ -7,7 +8,7 @@ const statuses = {
   blocked: "Blocked",
 };
 
-export function ProjectProgress({ project }: { project: ObservatoryProject }) {
+export function ProjectProgress({ project, children }: { project: ObservatoryProject; children?: ReactNode }) {
   const { blocker, completion, frozen, nextMilestone, progress, title } = project;
   return (
     <div className="progress-panel">
@@ -38,6 +39,7 @@ export function ProjectProgress({ project }: { project: ObservatoryProject }) {
           </ul>
         </details>
       )}
+      {children}
     </div>
   );
 }

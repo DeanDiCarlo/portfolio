@@ -47,6 +47,8 @@ Follow the [local PostgreSQL walkthrough](postgres.md) to import a committed sna
 
 Without configuration, or if the read fails or exceeds 750 ms, the same route returns `200`, `status: "unavailable"`, and `history: null`. Neither state is cached. Unknown project slugs return `404` without querying PostgreSQL. Snapshot routes and API readiness work without the database.
 
+After the PostgreSQL history backend merged in PR #8 (`9abdebf`), the [optional Observatory preview](observatory.md#optional-import-history) adds a same-origin Next adapter at `/api/observatory/{slug}/history`, verified locally and pending review. This does not change the Go API or its version. The adapter accepts only projects in the tracked snapshot and calls only the configured decimal port on loopback. It relays no client query, credentials, or headers, does not follow redirects, and checks the response shape and order before returning it. Invalid responses, timeouts, and unreachable upstreams become `unavailable` with `null` and `Cache-Control: no-store`. History remains disabled by default and does not indicate exact source sync with the snapshot.
+
 ## Request lifecycle
 
 - The server generates a fresh `X-Request-ID` rather than trusting one sent by the client. Match it to `request_id` in the JSON log on stderr. Each request logs a route template or `unmatched`, `GET`, `HEAD`, or `OTHER`, the response status, elapsed milliseconds, and the outcome. It does not log IP addresses, raw paths, queries, headers, or panic values.

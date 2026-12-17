@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { ActivityFeed } from "@/components/ActivityFeed";
 import { ArchiveLinks } from "@/components/ArchiveLinks";
+import { ProjectHistory } from "@/components/ProjectHistory";
 import { ProjectProgress } from "@/components/ProjectProgress";
 import { StageBadge } from "@/components/StageBadge";
 import { observatory } from "@/lib/observatory";
+import { apiPort } from "@/lib/project-history";
 import { getProjects } from "@/lib/projects";
 
 export const metadata: Metadata = {
@@ -18,6 +20,10 @@ const portfolioRepository = "https://github.com/DeanDiCarlo/portfolio";
 
 export default function ObservatoryPage() {
   const projects = new Map(getProjects().map((project) => [project.slug, project]));
+  const showHistory = apiPort(process.env.OBSERVATORY_API_PORT) !== null;
+  if (process.env.OBSERVATORY_API_PORT && !showHistory) {
+    console.warn("Import history disabled: OBSERVATORY_API_PORT must be a valid port allowed by Node Fetch. Try 8081.");
+  }
   return (
     <>
       <header className="observatory-hero">
@@ -59,7 +65,14 @@ export default function ObservatoryPage() {
                   )}
                   {entry.frozen && project && <ArchiveLinks project={project} />}
                 </div>
-                <ProjectProgress project={entry} />
+                <ProjectProgress project={entry}>
+                  {showHistory && (
+                    <ProjectHistory title={entry.title} slug={entry.slug} current={{
+                      stage: entry.stage, scopeVersion: entry.progress?.version ?? null,
+                      completion: entry.completion, frozen: entry.frozen,
+                    }} />
+                  )}
+                </ProjectProgress>
               </li>
             );
           })}

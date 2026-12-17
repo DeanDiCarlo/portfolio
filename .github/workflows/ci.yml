@@ -25,6 +25,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: node --test tests/project-history.test.mjs
       - uses: actions/setup-go@v6
         with:
           go-version-file: go/go.mod

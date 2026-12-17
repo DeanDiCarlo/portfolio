@@ -50,13 +50,13 @@ Consented events / voluntary introductions -> private Supabase schema + outbox
                                              -> authorized dashboard / notifications
 ```
 
-Later, the API can share the static snapshot and the site can fall back to it when the API is unreachable. Do not fabricate live data. A proposed GitHub Actions schedule would run the Go worker; keep monitoring out of request handlers. The proposed Go service uses `net/http` and `pgx` with bounded pools, the Supabase pooler for serverless connections, and versioned Postgres migrations. Check Vercel Go support, same-origin routing, cold starts, execution limits, connection budgets, and provider quotas before committing to that host. Static delivery plus serverless avoids operating a persistent service, but accepts cold starts and scheduler jitter. No paid tier or spend is assumed.
+The API and site already share the static snapshot. The optional local history UI leaves that snapshot in place when the API is unreachable. Do not fabricate live data. A proposed GitHub Actions schedule would run the Go worker; keep monitoring out of request handlers. The proposed hosted Go service uses `net/http` and `pgx` with bounded pools, the Supabase pooler for serverless connections, and versioned Postgres migrations. Check Vercel Go support, same-origin routing, cold starts, execution limits, connection budgets, and provider quotas before committing to that host. Static delivery plus serverless avoids operating a persistent service, but accepts cold starts and scheduler jitter. No paid tier or spend is assumed.
 
 The [local history Compose setup](docs/postgres.md) runs only PostgreSQL. A later observability stack may add Grafana, OpenTelemetry Collector, Tempo, Loki, and Prometheus for PromQL parity (not local Mimir). Version dashboards and alerts alongside their queries; add Terraform or Grafana Alloy only if provisioning or collection needs justify them.
 
 ### API contract sketch
 
-All paths below are under `/api/v1`. The seven read-only project, activity, and readiness routes and the [Step 3 middleware](docs/phase-3.md) are merged. The [OpenAPI contract](api/openapi.yaml) specifies the responses; see the [REST walkthrough](docs/rest-api.md) for startup and examples. The API loads the tracked snapshot once. Project health is `not_monitored`. Step 4 adds optional PostgreSQL history, verified locally and pending review. Monitoring, inspection, and HTTP writes are deferred; the static site does not depend on the API.
+All paths below are under `/api/v1`. The seven read-only project, activity, and readiness routes, [Step 3 middleware](docs/phase-3.md), and local PostgreSQL history are merged through PR #8 (`9abdebf`). The [OpenAPI contract](api/openapi.yaml) specifies the responses; see the [REST walkthrough](docs/rest-api.md) for startup and examples. The API loads the tracked snapshot once. Project health is `not_monitored`. Monitoring, inspection, and HTTP writes are deferred; the default static site does not depend on the API.
 
 | Method | Path | Response or purpose |
 | --- | --- | --- |
@@ -80,7 +80,9 @@ Only successful project list, detail, progress, and activity reads are publicly 
 
 An offline importer validates the committed public snapshot and appends one narrow history row per project and source revision in a single transaction. Identical reimports leave existing rows unchanged; a different projection for an existing key rolls back the entire import. Scope versions do not identify imports. The local writer can select and insert; the API reader can only select. Versioned SQL and role grants are applied outside either program.
 
-The API's optional bounded `pgx` pool is lazy and only the history route uses it. A known slug gets `available` with a list (possibly empty) on success, or `unavailable` with `null` if the reader is unconfigured, fails, or exceeds the 750 ms read budget. Snapshot-backed routes and readiness do not depend on PostgreSQL. No hosted database, UI integration, telemetry, or private data is in scope.
+The API's optional bounded `pgx` pool is lazy and only the history route uses it. A known slug gets `available` with a list (possibly empty) on success, or `unavailable` with `null` if the reader is unconfigured, fails, or exceeds the 750 ms read budget. Snapshot-backed routes and readiness do not depend on PostgreSQL.
+
+Step 5, verified locally and pending review, adds [opt-in import history](docs/observatory.md#optional-import-history) to the Observatory only. `OBSERVATORY_API_PORT` enables the control; production preview needs the same setting at build and startup. An opened panel requests a same-origin Next route that validates the project slug and parsed history before returning it. The adapter calls only the fixed loopback history endpoint, with no redirects, client credentials, or shared caching. Builds and initial page loads make no history requests. The UI labels rows with import time and source revision and notes when the latest projection differs from the snapshot. A match does not prove source sync, and scope version is not API version. No hosted database, external service, live monitoring, telemetry, or private data is in scope.
 
 ### Private observability
 
