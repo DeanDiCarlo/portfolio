@@ -56,7 +56,7 @@ Future optional local Compose: Next.js, Go, Postgres, Grafana, OpenTelemetry Col
 
 ### API contract sketch
 
-All paths below are under `/api/v1`. The [Phase 3 sequence](docs/phase-3.md) starts with the seven read-only project, activity, and readiness routes. Monitoring, inspection, and write endpoints are deferred. Add an OpenAPI contract with the read API and check implementation against it.
+All paths below are under `/api/v1`. The [Phase 3 sequence](docs/phase-3.md) now has the seven read-only project, activity, and readiness routes implemented locally on the Step 2 branch. The [OpenAPI contract](api/openapi.yaml) specifies the responses; see the [REST walkthrough](docs/rest-api.md) for startup and examples. The API loads the tracked snapshot once. Project health is `not_monitored` and history is `unavailable` until later phases. Monitoring, inspection, persistence, and writes are deferred; the static site does not depend on the API.
 
 | Method | Path | Response or purpose |
 | --- | --- | --- |
