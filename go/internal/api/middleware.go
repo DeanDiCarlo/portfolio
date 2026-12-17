@@ -7,6 +7,8 @@ import (
 	"encoding/hex"
 	"log/slog"
 	"net/http"
+	"path"
+	"strings"
 	"sync"
 	"time"
 )
@@ -57,20 +59,29 @@ func execute(next http.Handler, r *http.Request) (p *response) {
 	return p
 }
 
-func lifecycle(next http.Handler, logger *slog.Logger, timeout time.Duration, limit *limiter) http.Handler {
+func canonicalPath(r *http.Request) bool {
+	escaped := r.URL.EscapedPath()
+	return strings.HasPrefix(escaped, "/") && escaped == path.Clean(escaped)
+}
+
+func lifecycle(next *http.ServeMux, logger *slog.Logger, timeout time.Duration, limit *limiter) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		var b [16]byte
+		// Go 1.25 guarantees a full read or terminates the process; there is no recoverable error.
 		rand.Read(b[:])
 		id := hex.EncodeToString(b[:])
 		ctx, cancel := context.WithTimeout(context.WithValue(r.Context(), requestIDKey{}, id), timeout)
 		defer cancel()
 
+		pathOK := canonicalPath(r)
 		var p *response
 		if ctx.Err() == nil {
 			if !limit.allow(time.Now()) {
 				p = failure(http.StatusTooManyRequests, "rate_limited", "Too many requests")
 				p.header.Set("Retry-After", "1")
+			} else if !pathOK {
+				p = failure(http.StatusNotFound, routeNotFoundCode, routeNotFoundMessage)
 			} else {
 				done := make(chan *response, 1)
 				req := r.Clone(ctx)
@@ -82,17 +93,29 @@ func lifecycle(next http.Handler, logger *slog.Logger, timeout time.Duration, li
 			}
 		}
 
-		route := "unmatched"
-		if p != nil && p.route != "" && p.route != "/" {
+		ctxErr := ctx.Err()
+		route := ""
+		if p != nil {
 			route = p.route
+		}
+		if route == "" && pathOK && (ctxErr != nil || (p != nil && p.status == http.StatusTooManyRequests)) {
+			// The mux populates Pattern on the worker's clone, which may still be running.
+			_, route = next.Handler(r)
+		}
+		if route == "" || route == "/" {
+			route = "unmatched"
 		}
 		method := "OTHER"
 		if r.Method == http.MethodGet || r.Method == http.MethodHead {
 			method = r.Method
 		}
 		var status int
-		outcome := "canceled"
-		switch ctx.Err() {
+		var outcome string
+		switch ctxErr {
+		case context.Canceled:
+			p = failure(http.StatusServiceUnavailable, "request_canceled", "Request canceled")
+			status = finish(w, r, p, id)
+			outcome = "canceled"
 		case context.DeadlineExceeded:
 			p = failure(http.StatusServiceUnavailable, "request_timeout", "Request timed out")
 			status = finish(w, r, p, id)
