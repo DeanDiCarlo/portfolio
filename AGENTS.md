@@ -1,6 +1,6 @@
 # Contributor instructions
 
-This is the canonical startup and handoff guide for Codex and other coding agents. Read [README.md](README.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), and [INTERACTION_DESIGN.md](INTERACTION_DESIGN.md), then run `git status --short`. Preserve existing and concurrent work. Work only on the approved scope; a roadmap item is not authorization to implement or publish it.
+This is the canonical startup and handoff guide for Codex and other coding agents. Read [README.md](README.md), [SYSTEM_DESIGN.md](SYSTEM_DESIGN.md), [INTERACTION_DESIGN.md](INTERACTION_DESIGN.md), and the [Phase 3 handoff](docs/phase-3.md), then run `git status --short`. Preserve existing and concurrent work. Work only on the approved scope; a roadmap item is not authorization to implement or publish it.
 
 ## Source map
 
@@ -26,5 +26,5 @@ This is the canonical startup and handoff guide for Codex and other coding agent
 - Start a branch from current `main` for each change. Use Conventional Commits. With authorization, push the branch and open a PR against `main` using the [PR template](.github/pull_request_template.md). Review inline and reply with the fix and evidence before resolving a thread. Wait for green CI and explicit owner approval before merging; squash is recommended. Do not assume GitHub settings enforce this process.
 - Docs only: check local links, formatting, and file scope; no build needed.
 - Content, schema, or UI: run `npm run lint`, `npx tsc --noEmit`, and `npm run build`. Preview affected routes at desktop and mobile widths; check links, PDF delivery, keyboard focus, overflow, and accessibility as relevant. Route changes must preserve four full case-study routes at launch, no empty archive pages, and 404s for unknown slugs.
-- Future Go changes: run `go test ./...` once a Go module exists. Use local doubles and check consent, projection boundaries, or exporter failure behavior when those contracts change.
+- Go changes: with Go 1.25 on `PATH`, run `go -C go test ./...`, `npm run observatory`, and `git diff --exit-code -- generated/observatory.json` from the repo root. Use local doubles and check consent, projection boundaries, or exporter failure behavior when those contracts change.
 - Handoff: report concrete evidence and gaps; update the README checkpoint when delivery status changes and the system design when architecture or contracts change. Do not automatically create a public repository, push, deploy, or publish. Get explicit approval for the exact public set first.
