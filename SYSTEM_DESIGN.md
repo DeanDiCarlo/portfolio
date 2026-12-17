@@ -2,15 +2,17 @@
 
 ## Static launch
 
-The engineering notebook gives a recruiter a quick read on what exists and an engineer a closer look at decisions, evidence, and limitations. At launch, `/` features FinSight, RedBrick, and TEACh in that order, separates Schneider Electric as work in progress, then shows experience and the archive. `/about` covers education, credentials, and verification practice. `/dean-dicarlo-general.pdf` serves the general resume, pending publication review. `/projects/[slug]` generates only for entries with bodies: four case studies at launch, no Halocline or Muto page, and 404s for unknown slugs.
+The engineering notebook gives a recruiter a quick read on what exists and an engineer a closer look at decisions, evidence, and limitations. `/` features FinSight, RedBrick, and TEACh in that order, separates Schneider Electric as work in progress, then shows experience and the archive. `/about` covers education, credentials, and verification practice. `/dean-dicarlo-general.pdf` serves the general resume. `/projects/[slug]` generates only for entries with bodies: four case studies, no Halocline or Muto page, and 404s for unknown slugs.
 
-One loader reads trusted local MDX with gray-matter, validates strict Zod frontmatter, rejects duplicate slugs, and sorts the index and routes. The server evaluates project bodies with `@mdx-js/mdx` and `Decision` at build time. The design uses Next.js App Router, TypeScript, Tailwind, local fonts, and authored technical diagrams. The static launch has no runtime GitHub access, external content source, CMS, database, auth, or live AI sandbox. Phase 1 is implemented locally, not published. The initial target is a free generated Vercel URL after public-file review and explicit approval. All later phases below are proposals, not implemented features or authorization to provision providers.
+One loader reads trusted local MDX with gray-matter, validates strict Zod frontmatter, rejects duplicate slugs, and sorts the index and routes. The server evaluates project bodies with `@mdx-js/mdx` and `Decision` at build time. The design uses Next.js App Router, TypeScript, Tailwind, local fonts, and authored technical diagrams. The static site has no runtime GitHub access, external content source, CMS, database, auth, or live AI sandbox. Phase 1 source is published on [GitHub](https://github.com/DeanDiCarlo/portfolio), but the site is not deployed to Vercel. A reviewed and verified site at a public URL is a separate milestone. Later phases are proposals, not authorization to provision providers.
 
 The [interaction design](INTERACTION_DESIGN.md) records the later demo-to-Inspector flow and deferred stretch goals for Command, Ask, and model-assisted discovery. Phase 1 uses ordinary links, including stable case-study evidence anchors. There is no discovery dialog or placeholder demo, and no dependency on a Go API, telemetry service, or model provider.
 
 ## Proposed: Project Observatory
 
 `/observatory` would show a project index with expandable milestone evidence and a curated, dated engineering log. Home and project details would show smaller summaries. Stage, scope completion, public operational health, and engineering activity are independent: a completed study need not have a monitored service, and a working endpoint does not mean a project is finished. The log is written and reviewed in source; never auto-publish commits or pull from private repositories.
+
+The [Observatory design proposal](docs/observatory.md) records the visual concept and the portfolio’s proposed self-entry.
 
 The scope for each completion model needs a concrete definition of done:
 
@@ -23,7 +25,7 @@ The scope for each completion model needs a concrete definition of done:
 | Halocline | Original research and app deliverables documented and evidenced, without implying field validation. |
 | Muto | Freeze the last documented scope and status; discontinuation alone implies no percentage. |
 | Portfolio | A versioned, reviewed release verified at its public URL. |
-| Observatory | Verified API and static fallback, with telemetry and privacy controls verified before telemetry is enabled. |
+| Observatory (platform scope) | Verified API and static fallback, with telemetry and privacy controls verified before telemetry is enabled. |
 
 ### Proposed metadata (not accepted today)
 
@@ -129,8 +131,8 @@ Persist the event and any notification intent in one transaction. Use a stable d
 
 ## Phases and acceptance
 
-1. **Finish static site.** Six validated entries, four case-study routes, and 404s for archive/unknown slugs. Verify ordinary navigation without JavaScript, stable evidence links, desktop/mobile layouts, keyboard use, diagrams, resume, and public links, all without live services. Review the exact public set and get approval before publishing.
-2. **Milestones and feed.** Extend Zod, emit a reviewed public JSON manifest, and build the Go CLI and static snapshot. Test weight validation, frozen/unknown scope, version changes, and the Observatory UI against fixtures with no network.
+1. **Static site.** Source is public; deployment is pending. Preserve six validated entries, four case-study routes, and 404s for archive/unknown slugs. Verify navigation without JavaScript, evidence links, desktop/mobile layouts, keyboard use, diagrams, resume, and public links. Review the exact file set and get approval before deploying; verify the resulting public URL separately.
+2. **Milestones and feed.** Extend Zod, emit a reviewed public JSON manifest, and build the Go CLI and static snapshot. Add Portfolio as the seventh entry in the Observatory only, to track its own releases and link back to the [repository](https://github.com/DeanDiCarlo/portfolio). It adds no featured project, archive row, or case-study route. Record GitHub source publication and verified public site deployment as separate milestones. Show unknown completion until a documented, reviewed scope supports a percentage. Test weight validation, frozen/unknown scope, version changes, and the UI against fixtures with no network.
 3. **Go API and Supabase.** Validate the initial host’s limits, test versioned migrations and pool behavior, and publish OpenAPI for the read routes. Contract tests verify response shapes and the static fallback on API/DB failure.
 4. **OpenTelemetry and managed LGTM.** Verify sanitized spans, metrics, and logs in private Grafana and that export failures do not block requests. Version the dashboards and alerts; gather baselines before SLOs.
 5. **Public monitoring.** Approve targets and schedule the worker. Test deduplication, target versus monitor failure, missed slots, freshness, coverage, latency, and incidents.
