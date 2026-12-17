@@ -1,4 +1,4 @@
-import { ArrowUpRight, Github, Linkedin, Mail } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Github, Linkedin, Mail } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArchiveLinks } from "@/components/ArchiveLinks";
@@ -24,20 +24,22 @@ export default function HomePage() {
     <>
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-intro">
-          <p className="label hero-label"><span className="signal" aria-hidden="true" /> AI engineering / deployment</p>
+          <p className="label hero-label"><span className="signal" aria-hidden="true" /> AI &amp; platform engineering</p>
           <h1 id="home-title">Dean DiCarlo<span>.</span></h1>
-          <p className="hero-copy">
-            I’m a platform engineering intern at Future Secure AI and a computer science senior at Miami University.
-            I build AI workflows and test where they help, where they fail, and what it takes to ship them.
-          </p>
-          <ul className="contact-links">
-            {contacts.map(({ label, href, Icon }) => (
-              <li key={label}><a href={href}><Icon size={16} strokeWidth={1.65} aria-hidden="true" />{label}</a></li>
-            ))}
-          </ul>
+          <p className="hero-thesis">I build AI workflows and test them against simpler alternatives.</p>
+          <p className="hero-copy">I’m a platform engineering intern at Future Secure AI and a computer science senior at Miami University.</p>
+          <div className="hero-actions">
+            <a className="work-jump" href="#work">Selected work <ArrowDown size={16} aria-hidden="true" /></a>
+            <ul className="contact-links">
+              {contacts.map(({ label, href, Icon }) => (
+                <li key={label}><a href={href}><Icon size={16} strokeWidth={1.65} aria-hidden="true" />{label}</a></li>
+              ))}
+            </ul>
+          </div>
         </div>
         <figure className="portrait-plate">
-          <Image src="/personal/dean.webp" width={768} height={809} alt="Dean DiCarlo" preload unoptimized />
+          <Image className="coast-lines" src="/portrait-coast.svg" width={540} height={400} alt="" unoptimized />
+          <Image className="portrait-photo" src="/personal/dean.webp" width={768} height={809} alt="Dean DiCarlo" preload unoptimized />
           <figcaption><Link href="/about">About me <ArrowUpRight size={14} aria-hidden="true" /></Link></figcaption>
         </figure>
       </section>
@@ -47,13 +49,16 @@ export default function HomePage() {
           <h2 id="work-title">Selected work</h2>
           <p className="label section-index">01 / Case studies</p>
         </div>
-        <ol className="project-list">
+        <ol className="project-list study-spread">
           {studies.map((project) => <ProjectSummary key={project.slug} project={project} />)}
         </ol>
         <Link href="/observatory" className="observatory-callout">
-          <span className="signal" aria-hidden="true" />
-          Project Observatory <span className="callout-note">/ {observatory.projects.length} projects · {observatory.activity.length} engineering notes</span>
-          <ArrowUpRight size={15} aria-hidden="true" />
+          <Image src="/observatory-mark.svg" width={100} height={50} alt="" />
+          <span className="callout-copy">
+            <span className="callout-title">Project Observatory</span>
+            <span className="callout-note">{observatory.projects.length} projects · {observatory.activity.length} engineering notes</span>
+          </span>
+          <ArrowUpRight size={18} aria-hidden="true" />
         </Link>
       </section>
 

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 400" fill="none">
+  <defs>
+    <linearGradient id="coast-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="540" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".13" stop-color="#fff"/>
+      <stop offset=".87" stop-color="#fff"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <mask id="coast-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="540" height="400">
+      <path d="M0 0h540v400H0z" fill="url(#coast-fade)"/>
+    </mask>
+  </defs>
+  <g mask="url(#coast-mask)" stroke="#625d52" stroke-width=".9" stroke-linecap="round">
+    <path opacity=".46" d="M6 225c64 1 108-1 164 0h355"/>
+    <path opacity=".42" d="M7 234c56 1 94-18 152-7s134 23 208 6 114-18 166-3"/>
+    <path opacity=".5" d="M4 243c56 0 101-26 157-8s130 24 207 2 117-23 168 2"/>
+    <path opacity=".68" d="M8 254c62 0 91-39 149-9s108 15 206 0 99-43 169-8"/>
+    <path opacity=".56" d="M6 262c59 0 95-36 153-12s119 26 209 1 106-36 166-6"/>
+    <path opacity=".57" d="M3 271c56-1 101-36 157-13s127 28 209 0 107-34 166-4"/>
+    <path opacity=".73" d="M5 281c56-4 108-38 163-15s124 31 205 0 106-33 160-4"/>
+    <path opacity=".49" d="M5 291c60-2 107-39 162-17s128 31 209-1 110-32 161-1"/>
+    <path opacity=".62" d="M9 301c60-3 114-38 168-17s119 32 202-2 107-31 153 1"/>
+    <path opacity=".52" d="M11 310c55-1 110-35 169-16s118 29 204-4 98-29 148 4"/>
+    <path opacity=".54" d="M13 320c62-2 115-34 170-16s119 25 203-6 102-23 145 8"/>
+    <path opacity=".45" d="M17 331c58-3 118-31 172-15s122 21 200-8 99-20 139 10"/>
+    <path opacity=".4" d="M22 342c57-2 116-26 176-13s118 17 195-9 95-15 132 11"/>
+    <path opacity=".32" d="M30 352c62-4 120-20 173-11s119 11 192-8 89-12 122 8"/>
+    <path opacity=".22" d="M40 361c57-3 112-15 168-8s108 7 188-8 83-6 116 6"/>
+    <path stroke="#ad421d" opacity=".58" d="M16 276c46-2 84-26 128-19m275-13c33-14 70-14 100 0"/>
+    <path stroke="#ad421d" opacity=".46" d="M29 316c34-6 75-25 114-23m302-11c27-7 49-4 74 10"/>
+  </g>
+  <g stroke="#625d52" stroke-width="1" stroke-linecap="round" opacity=".8">
+    <path d="M435 158q6-2 11 3 4-6 10-7"/>
+    <path d="M468 138q4-1 8 2 3-4 8-4"/>
+    <path d="M489 164q3-1 6 1 2-3 6-4"/>
+  </g>
+</svg>
