@@ -68,6 +68,10 @@ Branch from current `main` for each change and use Conventional Commits, such as
 
 Wait for green CI and explicit owner approval before merging. Squash merge is recommended. This is the project’s review process, not a claim that GitHub settings enforce it.
 
+### SVG check
+
+Run `npm run build && python3 scripts/check-svg.py` from the repository root, or just the Python check if the production build is current. Next.js already renders the wave as inline SVG in the static home page during the build. After the build, CI checks that wave in place and validates the authored SVGs under `app/` and `public/` without modifying either. This is a structural check, not a visual comparison.
+
 ## Releases
 
 Use SemVer and record changes in the [changelog](CHANGELOG.md). Create annotated `vMAJOR.MINOR.PATCH` tags and GitHub releases only from reviewed, merged `main` after owner approval. A repository release is distinct from a project’s Observatory scope version and does not prove that a site deployment was verified.
