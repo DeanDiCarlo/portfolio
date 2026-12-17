@@ -1,12 +1,14 @@
 {
   "name": "deano-portfolio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "observatory": "node scripts/observatory.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.0",

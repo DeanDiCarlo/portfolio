@@ -6,9 +6,43 @@ import { z } from "zod";
 const stage = z.enum(["Completed Study", "In Staging", "Local MVP", "Discovery", "Archived", "Discontinued"]);
 const text = z.string().trim().min(1);
 
-const metadata = z.strictObject({
+const milestone = z.strictObject({
+  name: text,
+  status: z.enum(["complete", "in-progress", "pending", "blocked"]),
+  evidence: text.optional(),
+  weight: z.number().int().positive().max(100).optional(),
+}).refine(({ status, evidence }) => status !== "complete" || evidence, {
+  path: ["evidence"], message: "A complete milestone needs public evidence",
+});
+
+const progress = z.strictObject({
+  scope: text,
+  version: z.number().int().positive(),
+  reviewed: z.boolean(),
+  milestones: z.array(milestone),
+  reason: text.optional(),
+}).refine(({ version, reason }) => version === 1 || reason, {
+  path: ["reason"], message: "A new scope version needs a reason",
+});
+
+const activity = z.strictObject({
+  date: z.iso.date(),
+  category: z.enum(["Research", "Architecture", "Deployment", "Verification", "Implementation", "Roadblock"]),
+  title: text,
+  detail: text,
+});
+
+const publicFields = {
   slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
   title: text,
+  progress: progress.optional(),
+  blocker: text.optional(),
+  nextMilestone: text.optional(),
+  activity: z.array(activity).default([]),
+};
+
+const metadata = z.strictObject({
+  ...publicFields,
   stage,
   order: z.number().int().positive(),
   summary: text,
@@ -23,7 +57,15 @@ const metadata = z.strictObject({
   })).default([]),
 });
 
+const portfolioMetadata = z.strictObject({
+  ...publicFields,
+  slug: z.literal("portfolio"),
+  stage: z.literal("In development"),
+});
+
 export type Project = z.infer<typeof metadata> & { body: string };
+type Portfolio = z.infer<typeof portfolioMetadata>;
+export type ObservatoryEntry = Pick<Project | Portfolio, keyof typeof publicFields | "stage">;
 
 export function getProjects(): Project[] {
   const directory = join(process.cwd(), "content", "projects");
@@ -45,4 +87,14 @@ export function getProjects(): Project[] {
 
     return { ...project, body };
   }).sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug));
+}
+
+export function getObservatoryManifest(): ObservatoryEntry[] {
+  const file = "content/portfolio.json";
+  const result = portfolioMetadata.safeParse(JSON.parse(readFileSync(join(process.cwd(), file), "utf8")));
+  if (!result.success) throw new Error(`${file}: ${z.prettifyError(result.error)}`);
+
+  return [...getProjects(), result.data].map(({ slug, title, stage, progress, blocker, nextMilestone, activity }) => ({
+    slug, title, stage, progress, blocker, nextMilestone, activity,
+  }));
 }

@@ -8,6 +8,23 @@ stack: [React, TypeScript, PHP, WordPress]
 dates: September 2026 to present
 role: Freelance Web Developer
 collaborators: Red Brick Property LLC
+progress:
+  scope: Replacement leasing site and production cutover
+  version: 1
+  reviewed: false
+  milestones:
+    - name: Verify the staging migration and adapter parity
+      status: complete
+      evidence: The staging catalogue reconciled 207 properties, and the PHP and TypeScript adapters matched exactly across 69 cases.
+    - name: Obtain client sign-off and verify the production cutover
+      status: pending
+blocker: Staging evidence does not replace client review and sign-off.
+nextMilestone: Review the staged site with the client before any production cutover.
+activity:
+  - date: "2026-11-09"
+    category: Deployment
+    title: Map markers reached staging
+    detail: This was a staging deployment of map markers, not a production launch or client acceptance.
 diagram: "Staff keep editing the WordPress/AgentPress catalogue. The PHP API reads the catalogue for the React site but cannot write changes back."
 ---
 
