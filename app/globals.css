@@ -47,6 +47,56 @@ main:focus { outline: none; }
 .hero-copy { max-width: 46ch; color: var(--muted); font-size: 1.02rem; line-height: 1.73; }
 .contact-links { display: flex; flex-wrap: wrap; gap: 7px 20px; margin-top: 22px; }
 .contact-links a { gap: 7px; min-height: 44px; font-size: .8rem; font-weight: 580; }
+.portrait-plate { position: relative; isolation: isolate; width: 100%; max-width: 510px; justify-self: center; aspect-ratio: 1.35; }
+.portrait-plate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: radial-gradient(#82786566 .8px, transparent 1px) center / 14px 14px;
+  mask-image: radial-gradient(ellipse, black 35%, transparent 73%);
+}
+.portrait-plate::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 7% auto auto 50%;
+  transform: translateX(-50%);
+  width: 60%;
+  aspect-ratio: 1;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  background: linear-gradient(#f3ddc7, var(--paper) 90%);
+}
+.portrait-plate img {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center top;
+  filter: saturate(.76);
+  mask-image: radial-gradient(ellipse 30% 40.5% at 50% 47.5%, black calc(100% - 1px), transparent 100%), linear-gradient(black, black);
+  mask-size: 100% 100%, 44% 43%;
+  mask-position: center, center top;
+  mask-repeat: no-repeat;
+}
+.portrait-plate figcaption { position: absolute; inset: 0; display: flex; align-items: end; justify-content: end; pointer-events: none; }
+.portrait-plate figcaption::before, .portrait-plate figcaption::after {
+  content: "";
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: linear-gradient(var(--muted), var(--muted)) center / 1px 100% no-repeat,
+    linear-gradient(var(--muted), var(--muted)) center / 100% 1px no-repeat;
+  opacity: .54;
+}
+.portrait-plate figcaption::before { inset: 12% 13% auto auto; }
+.portrait-plate figcaption::after { inset: auto auto 16% 12%; }
+.portrait-plate a, .coast-note a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--accent); font-size: .85rem; text-decoration: underline; }
+.portrait-plate a { padding-inline: 8px; background: var(--paper); pointer-events: auto; }
 .wave-engraving { width: 100%; height: auto; overflow: visible; }
 .wave-label { font: 400 8.5px var(--mono); letter-spacing: .105em; }
 
@@ -93,6 +143,10 @@ main:focus { outline: none; }
 .archive-actions a, .scope-heading a, .case-scope a { color: var(--accent); text-decoration: underline; }
 .archive-actions a { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; font-size: .83rem; }
 .archive-actions p { font-size: .76rem; color: var(--muted); }
+.coast-note { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px 32px; margin-top: 66px; padding-top: 26px; border-top: 1px solid var(--rule); }
+.coast-note h2, .life-notes h2 { font: 525 clamp(1.95rem, 3.65vw, 3.05rem)/1.08 var(--serif); letter-spacing: -.046em; }
+.coast-note h2 { margin: 6px 0 2px; }
+.coast-note .wave-engraving { max-width: 430px; justify-self: end; }
 .observatory-callout { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin-top: 13px; color: var(--accent); font-size: .83rem; }
 .observatory-callout:hover { text-decoration: underline; }
 .callout-note { color: var(--muted); }
@@ -147,6 +201,18 @@ main:focus { outline: none; }
 .reading-header { padding: 64px 0 26px; }
 .reading-header h1 { font-size: clamp(3.1rem, 8vw, 6rem); }
 .lead { max-width: 60ch; color: var(--muted); font-size: clamp(1.06rem, 2.15vw, 1.4rem); line-height: 1.58; }
+.life-notes { margin: 9px 0 34px; padding: 21px 0 28px; border-block: 1px solid var(--rule); }
+.life-layout { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); align-items: start; gap: 28px clamp(24px, 5vw, 65px); margin-top: 20px; }
+.life-timeline { margin-left: 3px; border-left: 1px solid var(--rule); }
+.life-timeline li { position: relative; padding-left: 17px; }
+.life-timeline li + li { margin-top: 18px; }
+.life-timeline li::before { content: ""; position: absolute; top: .32rem; left: -4px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.life-timeline h3 { margin: 2px 0 3px; font: 530 clamp(1.3rem, 2.35vw, 1.8rem)/1.14 var(--serif); letter-spacing: -.03em; }
+.life-timeline li p:last-child { color: var(--muted); font-size: .88rem; line-height: 1.5; }
+.photo-journal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px 14px; }
+.photo-journal figure:nth-child(even) { margin-top: 12px; }
+.photo-journal img { display: block; width: 100%; height: auto; }
+.photo-journal figcaption { margin-top: 5px; letter-spacing: .055em; }
 .back-link { display: inline-flex; align-items: center; min-height: 44px; gap: 8px; margin: -14px 0 23px; font-size: .83rem; }
 .back-link:hover { color: var(--accent); }
 .project-kicker { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
@@ -202,7 +268,7 @@ main:focus { outline: none; }
   .hero h1 { font-size: clamp(2.7rem, 13.65vw, 5.25rem); margin-block: 13px 15px; }
   .hero-copy { font-size: .96rem; line-height: 1.62; }
   .contact-links { margin-top: 11px; gap: 2px 16px; }
-  .wave-engraving { max-width: 448px; justify-self: center; }
+  .portrait-plate { max-width: 448px; }
   .section-heading { gap: 9px; padding-bottom: 11px; }
   .section-index { font-size: .62rem; letter-spacing: .06em; }
   .project-link { grid-template-columns: 23px minmax(0, 1fr) 20px; column-gap: 8px; row-gap: 4px; padding: 15px 2px; }
@@ -214,12 +280,15 @@ main:focus { outline: none; }
   .experience-grid { grid-template-columns: 1fr; }
   .archive-list li { grid-template-columns: 23px minmax(0, 1fr); gap: 4px 8px; padding-inline: 2px; }
   .archive-list .archive-copy { grid-column: 2; }
+  .coast-note { grid-template-columns: 1fr; margin-top: 48px; }
+  .coast-note .wave-engraving { justify-self: center; }
   .observatory-hero { grid-template-columns: 1fr; gap: 0; padding: 43px 0 24px; }
   .observatory-hero img { max-width: 450px; justify-self: center; }
   .scope-row { grid-template-columns: 23px minmax(0, 1fr); gap: 6px 8px; }
   .scope-row .progress-panel { grid-column: 2; }
   .case-scope, .engineering-notes li { grid-template-columns: 1fr; }
   .reading-header { padding-top: 42px; }
+  .life-layout { grid-template-columns: 1fr; }
   .back-link { margin-bottom: 14px; }
   .case-diagram { padding-inline: 10px; }
   .prose h2 { font-size: 1.72rem; }
