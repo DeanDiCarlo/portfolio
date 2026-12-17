@@ -215,7 +215,7 @@
           {
             "name": "Publish the source and establish CI and source releases",
             "status": "complete",
-            "evidence": "The GitHub repository is public, main CI passed, and v1.1.0 is the latest source release.",
+            "evidence": "The GitHub repository is public, main CI passed, and v1.1.0 introduced the static Observatory.",
             "weight": 4
           },
           {
