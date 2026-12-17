@@ -21,6 +21,9 @@ const portfolioRepository = "https://github.com/DeanDiCarlo/portfolio";
 export default function ObservatoryPage() {
   const projects = new Map(getProjects().map((project) => [project.slug, project]));
   const showHistory = apiPort(process.env.OBSERVATORY_API_PORT) !== null;
+  if (process.env.OBSERVATORY_API_PORT && !showHistory) {
+    console.warn("Import history disabled: OBSERVATORY_API_PORT must be a valid port allowed by Node Fetch. Try 8081.");
+  }
   return (
     <>
       <header className="observatory-hero">

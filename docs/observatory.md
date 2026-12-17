@@ -37,4 +37,6 @@ OBSERVATORY_API_PORT=8081 npm run build
 OBSERVATORY_API_PORT=8081 npm start -- -H 127.0.0.1 -p 3002
 ```
 
+Use a decimal port that Node Fetch allows, such as `8081`. If the configured port is invalid or blocked by Fetch, the build warns and the Observatory shows the snapshot without import history controls.
+
 Open **Import history** on an Observatory project row. It loads the project's recent imports over the same origin, without external services. An empty list means the database had no imports for that project; an unavailable result means it could not be read or validated. Each row shows its UTC import time, not commit time, plus the short source revision. The latest import may differ from the snapshot above, and equal values do not prove both came from the same commit. Older valid imports remain visible, and scope version describes project scope, not the API version.

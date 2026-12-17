@@ -91,12 +91,17 @@ test("compares the latest projection to the snapshot without discarding it", () 
 });
 
 test("accepts only decimal loopback port numbers in range", () => {
-  assert.equal(apiPort("1"), 1);
+  assert.equal(apiPort("80"), 80);
   assert.equal(apiPort("8081"), 8081);
   assert.equal(apiPort("65535"), 65535);
   for (const value of [undefined, "", "0", "65536", "-1", "+80", "1.0", "1e3", "8081\n", " 8081", "http://127.0.0.1:8081"]) {
     assert.equal(apiPort(value), null);
   }
+});
+
+test("rejects ports blocked by Node Fetch", () => {
+  for (const value of ["1", "6000", "06000", "6667", "10080"]) assert.equal(apiPort(value), null);
+  assert.equal(apiPort("6001"), 6001);
 });
 
 test("requires the application/json media type", () => {
