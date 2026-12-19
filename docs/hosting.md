@@ -6,7 +6,7 @@
 
 | Boundary | Evidence in this repository | Hosting implication |
 | --- | --- | --- |
-| Build | [Package scripts](../package.json), [CI](../.github/workflows/ci.yml), [loader](../lib/projects.ts) | Use the repository root, Node 24, `npm ci` and `npm run build`. Include trusted local MDX, local assets and the tracked [snapshot](../generated/observatory.json). CI uses Go 1.25 to check regeneration. The site build does not run Go or need database access. |
+| Build | [Package scripts](../package.json), [CI](../.github/workflows/ci.yml), [loader](../lib/projects.ts) | Use the repository root, Node 24, `npm ci` and `npm run build`. Include trusted local MDX, local assets and the tracked [snapshot](../generated/observatory.json). CI uses Go 1.27.5 to check regeneration. The site build does not run Go or need database access. |
 | Reading | [Project routes](../app/projects/%5Bslug%5D/page.tsx), [About](../app/about/page.tsx), [Next config](../next.config.ts) | Serve Home, About, Observatory and four pre-rendered studies. Preserve the PDF, SVGs and `next/image`. A [static export](https://nextjs.org/docs/app/guides/static-exports) would require a different image strategy and removal or relocation of the dynamic handler. |
 | History | [Observatory](../app/observatory/page.tsx), [route](../app/api/observatory/%5Bslug%5D/history/route.ts), [validation](../lib/project-history.ts) | Leave `OBSERVATORY_API_PORT` and `OBSERVATORY_HISTORY_URL` unset. The static UI omits controls. A direct adapter call can use the service-provided `OBSERVATORY_API_URL` at runtime and consume compute. It returns `no-store`, 200 with unavailable history for a known slug without a database, and 404 for an unknown slug. |
 

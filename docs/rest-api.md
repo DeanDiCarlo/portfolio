@@ -4,7 +4,7 @@ The API serves the public Observatory snapshot as read-only JSON. Its routes are
 
 ## Start and make a request
 
-With Go 1.25 on `PATH`, run from the repository root:
+With Go 1.27.5 on `PATH`, run from the repository root:
 
 ```sh
 go -C go run ./cmd/api

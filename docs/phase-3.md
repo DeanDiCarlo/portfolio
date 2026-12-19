@@ -31,7 +31,7 @@ Start only one PR at a time from the latest merged `main`. Wait for green checks
 4. **`feat/postgres-persistence` (merged).** Local Compose PostgreSQL, bounded `pgx` pools, and versioned migrations. An offline import appends one record per project and source revision. Identical reruns are idempotent; conflicting records roll back the import. No HTTP writes.
 5. **`feat/observatory-api-integration` (merged).** Keep the tracked snapshot as the initial view and load optional same-origin history only when opened. No network calls during the build. Keep the snapshot usable without JavaScript and distinguish unavailable history from an available but empty list.
 
-From the repository root with Go 1.25 on `PATH`, run the shared Go checks:
+From the repository root with Go 1.27.5 on `PATH`, run the shared Go checks:
 
 ```sh
 go -C go test ./... && go -C go vet ./...

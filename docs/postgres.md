@@ -1,6 +1,6 @@
 # Local PostgreSQL history
 
-Use Go 1.25, Docker with the Compose plugin, Git, and OpenSSL. Run commands from the repository root:
+Use Go 1.27.5, Docker with the Compose plugin, Git, and OpenSSL. Run commands from the repository root:
 
 ```sh
 sh scripts/postgres.sh up

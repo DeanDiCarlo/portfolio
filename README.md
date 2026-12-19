@@ -24,7 +24,7 @@ npm run dev
 
 For content or runtime changes, run `npm run lint`, `npx tsc --noEmit`, and `npm run build`. After a successful build, `npm start -- -H 127.0.0.1 -p 3000` serves the production preview at `http://127.0.0.1:3000`.
 
-The site reads the tracked [Observatory snapshot](generated/observatory.json); `npm run dev` and `npm run build` do not need Go. To update Observatory data, put Go 1.25 on `PATH`, run `go -C go test ./...` and `npm run observatory`, and include the regenerated snapshot with its source changes. CI regenerates it and rejects stale bytes.
+The site reads the tracked [Observatory snapshot](generated/observatory.json); `npm run dev` and `npm run build` do not need Go. To update Observatory data, put Go 1.27.5 on `PATH`, run `go -C go test ./...` and `npm run observatory`, and include the regenerated snapshot with its source changes. CI regenerates it and rejects stale bytes.
 
 ### Production checks
 

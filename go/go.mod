@@ -1,6 +1,6 @@
 module github.com/DeanDiCarlo/portfolio/go
 
-go 1.25.0
+go 1.27.5
 
 require (
 	github.com/DeanDiCarlo/portfolio/generated v0.0.0
