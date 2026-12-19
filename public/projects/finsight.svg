@@ -13,12 +13,12 @@
   <path d="M127 23v52" stroke="#ad421d" stroke-width="1.2" stroke-dasharray="3 3"/>
   <path d="m127 48 4 4-4 4-4-4z" fill="#ad421d"/>
   <path d="M173 43v-5h67v5" stroke="#625d52" stroke-width=".8"/>
-  <g fill="#282722" font-family="monospace" font-size="8">
+  <g fill="#282722" font-family="monospace" font-size="9.5">
     <text x="52" y="35">SEC ACCEPTS</text>
     <text x="74" y="84" text-anchor="middle">FIRST OPEN</text>
     <text x="173" y="84" text-anchor="middle">RANK</text>
     <text x="206" y="32" text-anchor="middle">LATER RETURNS</text>
-    <text x="262" y="63" text-anchor="end" font-size="7">TIME</text>
+    <text x="262" y="63" text-anchor="end" font-size="9">TIME</text>
   </g>
-  <text x="127" y="16" fill="#ad421d" text-anchor="middle" font-family="monospace" font-size="8">DECISION CUTOFF</text>
+  <text x="127" y="16" fill="#ad421d" text-anchor="middle" font-family="monospace" font-size="9.5">DECISION CUTOFF</text>
 </svg>

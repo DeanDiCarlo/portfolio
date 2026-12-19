@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 
-export function Decision({ number, title, children }: { number: string; title: string; children: ReactNode }) {
+export function Decision({ number, title, children, proposed }: { number: string; title: string; children: ReactNode; proposed?: boolean }) {
   return (
-    <section className="decision">
-      <p className="label">Decision {number}</p>
-      <h3>{title}</h3>
-      {children}
+    <section className="decision" id={`decision-${number}`}>
+      <p className="label">{proposed ? "Proposal" : "Decision"} {number}</p>
+      <div>
+        <h3>{title}</h3>
+        {children}
+      </div>
     </section>
   );
 }

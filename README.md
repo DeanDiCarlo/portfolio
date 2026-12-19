@@ -49,16 +49,22 @@ links:
     url: https://github.com/DeanDiCarlo/backdating-prediction-ai-project/blob/a5c8e0b/docs/report/final-report.tex
 ---
 
-## Decisions
+<Study sections={[["decisions", "Decisions"]]}>
+
+<h2 id="decisions">Decisions</h2>
 
 <Decision number="01" title="Set a point-in-time cutoff">
 
 Use only filings available by the decision date.
 
 </Decision>
+
+</Study>
 ```
 
-`Decision` is available in MDX without an import. `links` is optional and accepts reviewed HTTPS URLs, including archive sites approved for public traffic. Omit `diagram` if there is no illustration; otherwise, put a reviewed SVG at `public/projects/<slug>.svg` and use `diagram` as its case-study caption. Explain the figure’s essential information in text.
+`Study` and `Decision` are available in MDX without imports. Wrap the case-study body in `Study`. Its `sections` prop is an ordered list of `[headingId, linkLabel]` pairs for the study index. Each ID must match a heading in the body and omit the leading `#`. `Study` adds Project scope automatically. Add `proposed` to a `Decision` to label it as a proposal.
+
+`links` is optional and accepts reviewed HTTPS URLs, including archive sites approved for public traffic. Omit `diagram` if there is no illustration; otherwise, put a reviewed SVG at `public/projects/<slug>.svg` and use `diagram` as its case-study caption. Explain the figure’s essential information in text.
 
 Observatory fields live in the six MDX frontmatters and in [the portfolio entry](content/portfolio.json). Mark `progress.reviewed` only after scope and weights are accepted. Unreviewed scopes omit all weights. Each complete milestone needs public evidence. Increment the scope version when the scope or weights change, give a `reason`, and retain the old snapshot in Git. Quote activity dates as `YYYY-MM-DD` in YAML and state why each note matters.
 
@@ -82,4 +88,6 @@ Use SemVer and record changes in the [changelog](CHANGELOG.md). Create annotated
 
 **Source history:** [v1.1.0](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0) introduced the static Observatory. The [v1.2.0 changelog](CHANGELOG.md#120) covers the local API, optional history, and estimates for all seven entries. See [GitHub releases](https://github.com/DeanDiCarlo/portfolio/releases) for published tags. Command, Ask, and model-assisted discovery remain deferred in the [interaction design](INTERACTION_DESIGN.md).
 
-**Phase 3:** All five steps are merged: shared Go logic, the local read API, middleware, optional [PostgreSQL history](docs/postgres.md), and [Observatory history fallback](docs/observatory.md#optional-import-history). PR #9 (`c9de3aa`) completed the history fallback after PR #10 (`bab05bb`) refined cancellation and logging. PR #11 (`f761879`) closed Phase 3 with reviewed estimates, and [post-merge CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50155574304). The default stays snapshot-only; the optional preview reads history over loopback. See the [REST walkthrough](docs/rest-api.md), [Phase 3 handoff](docs/phase-3.md), and [system roadmap](SYSTEM_DESIGN.md). There is no public API deployment or live monitoring. Next: visual refinement and hosting evaluation. Public deployment and a new source release require separate approval.
+**Phase 3:** All five steps are merged: shared Go logic, the local read API, middleware, optional [PostgreSQL history](docs/postgres.md), and [Observatory history fallback](docs/observatory.md#optional-import-history). PR #9 (`c9de3aa`) completed the history fallback after PR #10 (`bab05bb`) refined cancellation and logging. PR #11 (`f761879`) closed Phase 3 with reviewed estimates, and [post-merge CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50155574304). The default stays snapshot-only; the optional preview reads history over loopback. See the [REST walkthrough](docs/rest-api.md), [Phase 3 handoff](docs/phase-3.md), and [system roadmap](SYSTEM_DESIGN.md). There is no public API deployment or live monitoring. Public deployment and a new source release require separate approval.
+
+**Phase 4A:** Home links directly to case-study evidence. The Observatory groups open, completed, and frozen scopes. Four illustrated studies now pair decisions and limitations with an article index and closing scope summary. The visual milestone brings Portfolio to 48% of its reviewed scope. Hosting evaluation is next; deployment still requires separate approval.

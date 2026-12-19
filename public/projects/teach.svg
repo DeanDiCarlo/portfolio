@@ -13,10 +13,10 @@
     <path d="M110 76h55m-4-3 4 3-4 3m14-10 8 14h-16z"/>
     <path d="M179 74v4m0 2v1"/>
   </g>
-  <g fill="#282722" font-family="monospace" font-size="8">
+  <g fill="#282722" font-family="monospace" font-size="9.5">
     <text x="49" y="50" text-anchor="middle">QUESTION</text>
-    <text x="193" y="21">CITED FINDING</text>
-    <text x="193" y="50">MISSING RECORD</text>
+    <text x="190" y="21">CITED FINDING</text>
+    <text x="190" y="50">MISSING RECORD</text>
   </g>
-  <text x="193" y="79" fill="#ad421d" font-family="monospace" font-size="8">CONFLICT</text>
+  <text x="190" y="79" fill="#ad421d" font-family="monospace" font-size="9.5">CONFLICT</text>
 </svg>

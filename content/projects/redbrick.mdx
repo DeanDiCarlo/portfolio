@@ -34,30 +34,42 @@ activity:
 diagram: "Staff keep editing the WordPress/AgentPress catalogue. The PHP API reads the catalogue for the React site but cannot write changes back."
 ---
 
-## How it started
+<Study sections={[["context", "How it started"], ["decisions", "Decisions"], ["evidence", "Staging evidence"]]}>
+
+<h2 id="context">How it started</h2>
 
 I tried to submit a maintenance request and couldn’t get through the existing site. That led to a replacement site and a client contract. I wanted to make it easier for residents to find help and for prospective tenants to find rentals, without asking staff to learn a new way to edit the property catalogue.
 
-## Decisions
+<h2 id="decisions">Decisions</h2>
 
 <Decision number="01" title="Replace the public experience, not the catalogue">
 
-I kept WordPress and AgentPress as the system staff edit. The React site reads the catalogue through a narrow, read-only PHP API. Staff can keep their existing workflow, and the public site cannot write back to the catalogue. The tradeoff is that the new site still depends on the old data model, so the API has to translate it consistently.
+I kept WordPress and AgentPress as the system staff edit. The React site reads the catalogue through a narrow, read-only PHP API. Staff can keep their existing workflow, and the public site cannot write back to the catalogue.
+
+**The tradeoff** is that the new site still depends on the old data model, so the API has to translate it consistently.
 
 </Decision>
 
 <Decision number="02" title="Use rules for maintenance guidance">
 
-I made maintenance guidance a decision tree. The same answers lead to the same guidance, and urgent categories can route immediately to escalation. That is less flexible than a conversational assistant, but it makes the guidance reviewable and avoids giving software room to invent emergency procedures. It guides residents to the appropriate next step; it does not replace the maintenance system.
+I made maintenance guidance a decision tree. The same answers lead to the same guidance, and urgent categories can route immediately to escalation.
+
+**Trade-off:** That is less flexible than a conversational assistant, but it makes the guidance reviewable and avoids giving software room to invent emergency procedures. It guides residents to the appropriate next step; it does not replace the maintenance system.
 
 </Decision>
 
 <Decision number="03" title="Make the migration comparable and reversible">
 
-I kept the TypeScript adapter as a behavioral reference and verified exact agreement with the PHP implementation across 69 cases. That checks how the two implementations interpret the same inputs, not whether every listing is correct. I also built guarded installation and rollback into the release tooling so a bad release could be reversed without treating the catalogue as disposable.
+I kept the TypeScript adapter as a behavioral reference and verified exact agreement with the PHP implementation across 69 cases.
+
+**Limit:** That checks how the two implementations interpret the same inputs, not whether every listing is correct.
+
+I also built guarded installation and rollback into the release tooling so a bad release could be reversed without treating the catalogue as disposable.
 
 </Decision>
 
 <h2 id="evidence">Evidence and what remains</h2>
 
 The staging catalogue reconciled 207 properties: 175 records were reused and 32 were created. That count shows what the migration reconciled, not whether the site is ready for launch. The next milestone is client review and sign-off on the staged site before any production cutover. This is still in staging.
+
+</Study>

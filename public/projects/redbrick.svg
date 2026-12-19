@@ -12,10 +12,10 @@
   </g>
   <path d="M141 45h58m-5-3 5 3-5 3" stroke="#ad421d" stroke-width="1.2"/>
   <path d="M169 63V50m-4 13h8" stroke="#ad421d" stroke-width=".8"/>
-  <g fill="#282722" font-family="monospace" font-size="8">
+  <g fill="#282722" font-family="monospace" font-size="9.5">
     <text x="48" y="82" text-anchor="middle">STAFF EDITOR</text>
     <text x="127" y="19" text-anchor="middle">WORDPRESS</text>
     <text x="232" y="82" text-anchor="middle">REACT SITE</text>
   </g>
-  <text x="169" y="33" fill="#ad421d" text-anchor="middle" font-family="monospace" font-size="8">PHP READ</text>
+  <text x="169" y="33" fill="#ad421d" text-anchor="middle" font-family="monospace" font-size="9.5">PHP READ</text>
 </svg>

@@ -58,8 +58,9 @@
       },
       {
         "name": "Refine the visual design and interactions",
-        "status": "pending",
-        "weight": 8
+        "status": "complete",
+        "weight": 8,
+        "evidence": "Home links directly to evidence, the Observatory explains weighted milestones, and all four illustrated case studies support keyboard navigation without JavaScript. Local production checks covered 320 to 1440 pixels."
       },
       {
         "name": "Evaluate hosting and verify the approved public URL",
@@ -109,8 +110,14 @@
     ]
   },
   "blocker": "Public deployment is pending approval.",
-  "nextMilestone": "Refine the visual design and interactions, and evaluate hosting options.",
+  "nextMilestone": "Evaluate hosting options before seeking approval for public deployment.",
   "activity": [
+    {
+      "date": "2026-12-19",
+      "category": "Implementation",
+      "title": "Linked engineering decisions to their evidence",
+      "detail": "Readers can jump from Home to a finding, compare trade-offs in the case study, and inspect milestone evidence in the Observatory. These paths work without JavaScript or a running API."
+    },
     {
       "date": "2026-12-17",
       "category": "Verification",

@@ -11,11 +11,11 @@
   </g>
   <path d="M223 28h38v38h-38z" stroke="#ad421d" stroke-width=".9" stroke-dasharray="2 2"/>
   <path d="m239 55 3 3 7-7" stroke="#ad421d" stroke-width="1.1"/>
-  <g fill="#282722" font-family="monospace" font-size="8">
+  <g fill="#282722" font-family="monospace" font-size="9.5">
     <text x="55" y="28" text-anchor="middle">PFMEAs</text>
-    <text x="55" y="76" text-anchor="middle">CONVERSATIONS</text>
+    <text x="55" y="76" text-anchor="middle" font-size="9">CONVERSATIONS</text>
     <text x="154" y="47" text-anchor="middle">HYBRID</text>
     <text x="154" y="57" text-anchor="middle">RETRIEVAL</text>
   </g>
-  <text x="242" y="80" fill="#ad421d" text-anchor="middle" font-family="monospace" font-size="8">HUMAN REVIEW</text>
+  <text x="242" y="80" fill="#ad421d" text-anchor="middle" font-family="monospace" font-size="9.5">HUMAN REVIEW</text>
 </svg>

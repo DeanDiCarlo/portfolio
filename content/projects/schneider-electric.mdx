@@ -38,26 +38,34 @@ nextMilestone: Agree on usable source materials, representative questions, and c
 diagram: "Proposed flow: approved PFMEA and conversation excerpts feed offline hybrid retrieval. QA staff or technicians review cited evidence before using any suggested steps."
 ---
 
-## The open question
+<Study sections={[["context", "Open question"], ["decisions", "Choices to test"], ["evaluation", "Evaluation plan"]]}>
+
+<h2 id="context">The open question</h2>
 
 Our four-person capstone team is exploring how QA staff and technicians might find relevant past fixes and process risks without having to know where they were recorded. We are considering Process Failure Mode and Effects Analyses (PFMEAs) and plain-text Salesforce conversations as sources. Can the system surface useful evidence and make the boundaries of that evidence obvious enough for a person to review?
 
-## Design choices to test
+<h2 id="decisions">Design choices to test</h2>
 
-<Decision number="01" title="Start with offline hybrid retrieval">
+<Decision number="01" title="Start with offline hybrid retrieval" proposed>
 
-Our proposed design combines lexical and semantic retrieval over approved source material. I want exact terms to remain findable without requiring people to use the same phrasing as the source. The question is whether combining the two improves the evidence we retrieve enough to justify the added complexity. Plain-text conversations would be inputs, not a live Salesforce integration.
+Our proposed design combines lexical and semantic retrieval over approved source material. I want exact terms to remain findable without requiring people to use the same phrasing as the source.
 
-</Decision>
-
-<Decision number="02" title="Put review before use">
-
-If the project moves from retrieval to drafting step-by-step guidance, I want the person reading it to be able to inspect the cited excerpts and identify where the sources disagree or do not cover the issue. A plausible draft is not evidence that a fix applies. We still need to agree with stakeholders when to withhold a suggestion and who should review it.
+**Open question:** Does combining the two improve the evidence we retrieve enough to justify the added complexity? Plain-text conversations would be inputs, not a live Salesforce integration.
 
 </Decision>
 
-## What would count as progress
+<Decision number="02" title="Put review before use" proposed>
+
+If the project moves from retrieval to drafting step-by-step guidance, I want the person reading it to be able to inspect the cited excerpts and identify where the sources disagree or do not cover the issue. A plausible draft is not evidence that a fix applies.
+
+**Open question:** We still need to agree with stakeholders when to withhold a suggestion and who should review it.
+
+</Decision>
+
+<h2 id="evaluation">What would count as progress</h2>
 
 First, confirm which source material can be used, how representative it is, and what questions staff actually need answered. Then agree on evaluation examples, how to judge whether the right evidence was retrieved, and when a response should abstain. I would check retrieval separately from any generated guidance so a fluent answer cannot stand in for a good source match.
 
-This is a proposal in discovery. We do not have production data access, a shipped system, a live Salesforce integration, or measured results. Our capstone target is May 2027.
+<strong>Current status:</strong> This is a proposal in discovery. We do not have production data access, a shipped system, a live Salesforce integration, or measured results. Our capstone target is May 2027.
+
+</Study>

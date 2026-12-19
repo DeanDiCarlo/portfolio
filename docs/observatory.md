@@ -22,7 +22,7 @@ The engineering log contains curated notes, not live activity. It groups notes b
 
 Only FinSight was scored in the v1.1.0 release. The Phase 3 closeout keeps its v1 estimate at 100% and moves the other six entries to v2. Each reviewed scope uses integer milestone weights totaling 100; only completed milestones with public evidence add to the estimate. RedBrick is at 90% with staging evidence, TEACh at 55% with a synthetic offline MVP, and Schneider Electric at 15% with a capstone proposal in discovery. None of these estimates implies acceptance, production deployment, uptime, or adoption.
 
-Halocline is frozen at 65% based on its documented explorer and synthetic benchmarking, not field validation. Muto is frozen at 90% based on built functionality, not user claims. Their remaining 35% and 10% represent unfinished original scope, not current plans or a list of missing features. Portfolio is at 40% of the full engineering platform, which includes public deployment, observability, monitoring, inspection, and privacy controls beyond the local foundations.
+Halocline is frozen at 65% based on its documented explorer and synthetic benchmarking, not field validation. Muto is frozen at 90% based on built functionality, not user claims. Their remaining 35% and 10% represent unfinished original scope, not current plans or a list of missing features. The visual refinement milestone adds 8 percentage points to the Phase 3 estimate of 40%. Portfolio is at 48% of the full engineering platform, which includes public deployment, observability, monitoring, inspection, and privacy controls beyond the local foundations.
 
 ## Optional import history
 
