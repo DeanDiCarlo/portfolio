@@ -37,21 +37,27 @@ activity:
 diagram: "A student-support question can yield a cited finding, a missing-evidence gap, or a conflict that needs human review. The example below uses invented dates."
 ---
 
-## How it started
+<Study sections={[["context", "How it started"], ["decisions", "Decisions"], ["walkthrough", "Fictional walkthrough"], ["evidence", "Evidence"]]}>
+
+<h2 id="context">How it started</h2>
 
 Through 1902 Consulting, our team worked with TEACh Cincinnati on student-support workflows. In interviews, we looked at what staff need to know to follow up with a student, like what is still missing or which deadline applies. I wanted the prototype to make it easy to check an answer against a record rather than just make the answer sound certain.
 
-## Decisions
+<h2 id="decisions">Decisions</h2>
 
 <Decision number="01" title="Make the demo independent of live systems">
 
-I packaged the Next.js and FastAPI MVP as a local Docker Compose demo with synthetic SQLite records, offline sign-in, and mock inference. That keeps the demo repeatable without institutional access and lets us exercise the behavior around records and citations. It does not tell us how a live model, real records, or institutional connectors would behave.
+I packaged the Next.js and FastAPI MVP as a local Docker Compose demo with synthetic SQLite records, offline sign-in, and mock inference. That keeps the demo repeatable without institutional access and lets us exercise the behavior around records and citations.
+
+**Limit:** It does not tell us how a live model, real records, or institutional connectors would behave.
 
 </Decision>
 
 <Decision number="02" title="Keep missing and conflicting evidence visible">
 
-We distinguish a supported finding from a missing record or a disagreement. A finding links to its source. If applicable records disagree on the deadline, the workflow flags the conflict rather than choosing a date. The person reading the answer can compare the records before acting.
+We distinguish a supported finding from a missing record or a disagreement. A finding links to its source.
+
+**Consequence:** If applicable records disagree on the deadline, the workflow flags the conflict rather than choosing a date. The person reading the answer can compare the records before acting.
 
 </Decision>
 
@@ -67,6 +73,8 @@ If a second applicable record instead lists May 21, 2041 for that same packet, t
 
 > Fictional program schedule · application packet deadline · May 14, 2041
 
-## Evidence and what remains
+<h2 id="evidence">Evidence and what remains</h2>
 
 The deliverable is an offline MVP that lets us exercise the workflows with synthetic data and inspect their evidence and gaps. It is not a production deployment or an institutional integration, and it does not establish FERPA compliance. The next milestone is validating with staff which workflows and source records they need before any separately authorized work with institutional systems or data.
+
+</Study>

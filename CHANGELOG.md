@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Connect illustrated Home entries to case-study evidence, add article indexes and decision notes, and move project scope after the narrative.
+- Group Observatory records by scope state, show weighted milestone evidence, and organize the engineering log by month. The visual refinement milestone moves Portfolio from 40% to 48%.
+
 ## 1.2.0
 
 [Compare changes](https://github.com/DeanDiCarlo/portfolio/compare/v1.1.0...f761879). This is a source milestone, not a deployment.
