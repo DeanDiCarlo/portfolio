@@ -1,0 +1,30 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "nextjs",
+      "installCommand": "npm ci",
+      "buildCommand": "npm run build",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "go",
+          "format": "url",
+          "env": "OBSERVATORY_API_URL"
+        }
+      ]
+    },
+    "go": {
+      "root": "go",
+      "runtime": "go",
+      "entrypoint": "cmd/api/main.go"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": { "service": "app" }
+    }
+  ]
+}

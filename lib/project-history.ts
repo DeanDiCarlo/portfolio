@@ -61,6 +61,17 @@ export function apiPort(value: string | undefined) {
   return port >= 1 && port <= 65535 && !blockedPorts.has(port) ? port : null;
 }
 
+export function historyURL(slug: string, binding: string | undefined, localPort: string | undefined) {
+  if (!slugSchema.safeParse(slug).success) return null;
+  const port = binding === undefined ? apiPort(localPort) : null;
+  const base = binding ?? (port === null ? undefined : `http://127.0.0.1:${port}/`);
+  if (!base || !URL.canParse(base)) return null;
+  const url = new URL(base);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) return null;
+  if (!url.pathname.endsWith("/")) url.pathname += "/";
+  return new URL(`api/v1/projects/${slug}/history`, url);
+}
+
 export function isJSON(response: Response) {
   return response.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() === "application/json";
 }

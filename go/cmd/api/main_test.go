@@ -6,9 +6,35 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 )
+
+func TestDefaultAddress(t *testing.T) {
+	t.Setenv("PORT", "")
+	if addr := defaultAddress(); addr != "127.0.0.1:8080" {
+		t.Errorf("address without PORT = %q", addr)
+	}
+	t.Setenv("PORT", "3210")
+	if addr := defaultAddress(); addr != ":3210" {
+		t.Errorf("address with PORT = %q", addr)
+	}
+}
+
+func TestLoadSnapshot(t *testing.T) {
+	snapshot, err := loadSnapshot("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(snapshot.Projects) == 0 {
+		t.Fatal("embedded snapshot has no projects")
+	}
+	if _, err := loadSnapshot(filepath.Join(t.TempDir(), "missing")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("missing override error = %v, want file not found", err)
+	}
+}
 
 func TestServeShutdown(t *testing.T) {
 	for _, force := range []bool{false, true} {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { apiPort, differsFromSnapshot, isJSON, parseHistory } from "../lib/project-history.ts";
+import { apiPort, differsFromSnapshot, historyURL, isJSON, parseHistory } from "../lib/project-history.ts";
 
 const slug = "finsight";
 const revision = (n) => n.toString(16).padStart(40, "0");
@@ -102,6 +102,25 @@ test("accepts only decimal loopback port numbers in range", () => {
 test("rejects ports blocked by Node Fetch", () => {
   for (const value of ["1", "6000", "06000", "6667", "10080"]) assert.equal(apiPort(value), null);
   assert.equal(apiPort("6001"), 6001);
+});
+
+test("prefers the service binding and preserves its path prefix", () => {
+  for (const binding of ["https://go.example/private", "https://go.example/private/"]) {
+    assert.equal(historyURL(slug, binding, "8081")?.href, "https://go.example/private/api/v1/projects/finsight/history");
+  }
+});
+
+test("fails closed on invalid service bindings without falling back to loopback", () => {
+  for (const binding of ["", "not a URL", "ftp://go.example", "http://user:pass@go.example", "http://go.example?key=value", "http://go.example/#fragment"]) {
+    assert.equal(historyURL(slug, binding, "8081"), null);
+  }
+});
+
+test("uses a valid loopback port only without a service binding", () => {
+  assert.equal(historyURL(slug, undefined, "8081")?.href, "http://127.0.0.1:8081/api/v1/projects/finsight/history");
+  assert.equal(historyURL(slug, undefined, "6000"), null);
+  assert.equal(historyURL(slug, undefined, undefined), null);
+  assert.equal(historyURL("../other", "https://go.example", "8081"), null);
 });
 
 test("requires the application/json media type", () => {

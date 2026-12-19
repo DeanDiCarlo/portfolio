@@ -1,6 +1,6 @@
 # Observatory REST API
 
-The local API exposes the public Observatory snapshot as read-only JSON. A **resource** is something addressable, such as the project list, one project, or its progress. `GET /api/v1/projects` reads the list. `GET /api/v1/projects/finsight/progress` reads progress for the project whose **path parameter**, `slug`, is `finsight`. A query string, such as `?limit=5`, comes after the path and would supply options rather than identify the project. This API has no query options.
+The API serves the public Observatory snapshot as read-only JSON. Its routes are available in standalone local development, not exposed by the [Vercel Services configuration](../vercel.json). A **resource** is something addressable, such as the project list, one project, or its progress. `GET /api/v1/projects` reads the list. `GET /api/v1/projects/finsight/progress` reads progress for the project whose **path parameter**, `slug`, is `finsight`. A query string, such as `?limit=5`, comes after the path and would supply options rather than identify the project. This API has no query options.
 
 ## Start and make a request
 
@@ -10,7 +10,7 @@ With Go 1.25 on `PATH`, run from the repository root:
 go -C go run ./cmd/api
 ```
 
-By default it listens at `127.0.0.1:8080`. Use `-addr 127.0.0.1:8081` if that port is occupied. `-snapshot` can select another snapshot file; the default path is `../generated/observatory.json` relative to the Go module directory.
+With `PORT` unset, it listens at `127.0.0.1:8080`. If the runtime supplies `PORT`, it binds that port on all interfaces. Use `-addr 127.0.0.1:8081` to override either default. The binary embeds the tracked snapshot. `-snapshot` can select another snapshot file; an invalid override stops startup.
 
 ```sh
 curl -i http://127.0.0.1:8080/api/v1/projects/finsight/health
@@ -47,7 +47,7 @@ Follow the [local PostgreSQL walkthrough](postgres.md) to import a committed sna
 
 Without configuration, or if the read fails or exceeds 750 ms, the same route returns `200`, `status: "unavailable"`, and `history: null`. Neither state is cached. Unknown project slugs return `404` without querying PostgreSQL. Snapshot routes and API readiness work without the database.
 
-All five [Phase 3 steps](phase-3.md) are merged. After the PostgreSQL history backend in PR #8 (`9abdebf`) and cancellation and logging refinement in PR #10 (`bab05bb`), PR #9 (`c9de3aa`) completed the [optional Observatory preview](observatory.md#optional-import-history); [main CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50125035868). The same-origin Next adapter at `/api/observatory/{slug}/history` does not change the Go API or its version. The adapter accepts only projects in the tracked snapshot and calls only the configured decimal port on loopback. It relays no client query, credentials, or headers, does not follow redirects, and checks the response shape and order before returning it. Invalid responses, timeouts, and unreachable upstreams become `unavailable` with `null` and `Cache-Control: no-store`. The default site is snapshot-only. History does not indicate exact source sync with the snapshot. Neither the site nor API is publicly deployed; there is no telemetry or project monitoring.
+All five [Phase 3 steps](phase-3.md) are merged. After the PostgreSQL history backend in PR #8 (`9abdebf`) and cancellation and logging refinement in PR #10 (`bab05bb`), PR #9 (`c9de3aa`) completed the [optional Observatory preview](observatory.md#optional-import-history); [main CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50125035868). The same-origin Next adapter at `/api/observatory/{slug}/history` does not change the Go API or its version. It accepts only projects in the tracked snapshot and uses the private service binding `OBSERVATORY_API_URL` at request time, or the configured decimal loopback port when the binding is absent. It relays no client query, credentials, or headers, does not follow redirects, and checks the response shape and order. Invalid responses, timeouts, and unreachable upstreams become `unavailable` with `null` and `Cache-Control: no-store`. The default site is snapshot-only, with no hosted database or history controls at launch. History does not indicate exact source sync with the snapshot. Neither the site nor API is publicly deployed; there is no telemetry or project monitoring.
 
 ## Request lifecycle
 
@@ -71,7 +71,7 @@ An unchanged representation returns `304 Not Modified` with its `ETag` and cache
 ## From source to response
 
 1. Typed metadata in [MDX and the portfolio entry](../lib/projects.ts) is validated and projected into public fields. The [Observatory CLI `main.go`](../go/cmd/observatory/main.go) reads that manifest and writes the tracked [static snapshot](../generated/observatory.json) via `npm run observatory`.
-2. The [shared Observatory package](../go/internal/observatory/snapshot.go) is importable Go code, not a program: it owns the types, scoring, and ordering. The [API `main.go`](../go/cmd/api/main.go) is a separate executable. It validates the snapshot once at startup, closes the file, and starts the server.
-3. The [request middleware](../go/internal/api/middleware.go) sets the ID, deadline, and budget. A Go `ServeMux` matches the request. The handler reads the slug from `r.PathValue("slug")`, finds the in-memory project, and encodes the response as JSON. Only a configured history read queries the local database; no request writes data. Middleware finalizes the cache headers and logs the result. Regenerate the snapshot and restart the server to pick up snapshot changes.
+2. The [shared Observatory package](../go/internal/observatory/snapshot.go) is importable Go code, not a program: it owns the types, scoring, and ordering. The [API `main.go`](../go/cmd/api/main.go) is a separate executable. It validates the snapshot embedded by the [local `generated` module](../generated/snapshot.go) once at startup before serving.
+3. The [request middleware](../go/internal/api/middleware.go) sets the ID, deadline, and budget. A Go `ServeMux` matches the request. The handler reads the slug from `r.PathValue("slug")`, finds the in-memory project, and encodes the response as JSON. Only a configured history read queries the local database; no request writes data. Middleware finalizes the cache headers and logs the result. Regenerate the tracked snapshot and rebuild and restart the API to pick up changes.
 
 From the repository root, run `go -C go test ./...` for loader and HTTP tests, `go -C go vet ./...` for static checks, and `go -C go test -race ./internal/api ./cmd/api` for request and shutdown concurrency checks. `npm run observatory && git diff --exit-code -- generated/observatory.json` checks that the service and tests did not change the generator output.
