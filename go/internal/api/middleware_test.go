@@ -168,7 +168,7 @@ func TestRequestIDAndSafeLogs(t *testing.T) {
 		contextIDs <- RequestID(r.Context())
 		writeJSON(w, http.StatusOK, "ok")
 	})
-	h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, &limiter{})
+	h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, &limiter{}, nil)
 	seen := make(map[string]bool)
 	dec := json.NewDecoder(&logs)
 	for _, tc := range []struct {
@@ -217,7 +217,7 @@ func TestPanicDiscardsPartialResponse(t *testing.T) {
 		_, _ = io.WriteString(w, "partial body")
 		panic("synthetic panic")
 	})
-	h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, &limiter{})
+	h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, &limiter{}, nil)
 	w := request(h, http.MethodGet, "/panic")
 	if w.Code != 500 || w.Header().Get("Content-Type") != "application/json" ||
 		w.Header().Get("X-Partial") != "" || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("X-Request-ID") == "" {
@@ -243,6 +243,7 @@ func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 			name = "parent cancel"
 		}
 		t.Run(name, func(t *testing.T) {
+			f := newTestSignals(t)
 			var logs bytes.Buffer
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
@@ -273,7 +274,7 @@ func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 				_, _ = io.WriteString(w, "late body")
 				close(late)
 			})
-			h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), timeout, &limiter{})
+			h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), timeout, &limiter{}, f.signals)
 			w := httptest.NewRecorder()
 			w.Code = 0
 			done := make(chan struct{})
@@ -310,6 +311,7 @@ func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 				t.Fatalf("log=%+v", entry)
 			}
 			assertEndOfLog(t, dec)
+			f.assertHTTP(t, httpObservation{"GET /blocked/{slug}", "GET", "/blocked/{slug}", outcome, 503}, "")
 		})
 	}
 }
@@ -321,7 +323,7 @@ func TestPreCanceledHEAD(t *testing.T) {
 	mux.HandleFunc("/blocked/{slug}", func(http.ResponseWriter, *http.Request) {
 		called <- struct{}{}
 	})
-	h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, &limiter{})
+	h := lifecycle(mux, slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, &limiter{}, nil)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 	r := httptest.NewRequest(http.MethodHead, "/blocked/synthetic-slug?test=synthetic-query", nil).WithContext(ctx)
@@ -389,7 +391,7 @@ func TestRateLimitedRouteTemplates(t *testing.T) {
 		t.Run(tc.path, func(t *testing.T) {
 			var logs bytes.Buffer
 			l := &limiter{initialized: true, last: time.Now().Add(time.Hour)}
-			h := lifecycle(routes(s, nil), slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, l)
+			h := lifecycle(routes(s, Options{}), slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, l, nil)
 			w := request(h, http.MethodGet, tc.path+"?test=synthetic-query")
 			headers := w.Header()
 			id := headers.Get("X-Request-ID")
@@ -437,7 +439,7 @@ func TestConcurrentRateLimit(t *testing.T) {
 	mux.HandleFunc("/", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, "ok")
 	})
-	h := lifecycle(mux, slog.New(slog.NewJSONHandler(io.Discard, nil)), 3*time.Second, l)
+	h := lifecycle(mux, slog.New(slog.NewJSONHandler(io.Discard, nil)), 3*time.Second, l, nil)
 	const total = 90
 	results := make(chan *httptest.ResponseRecorder, total)
 	for range total {

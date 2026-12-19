@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -19,40 +20,67 @@ func TestHistoryResponses(t *testing.T) {
 	}
 	const unavailable = `{"slug":"zeta","status":"unavailable","history":null}`
 	const empty = `{"slug":"zeta","status":"available","history":[]}`
+	const internalError = `{"error":{"code":"internal_error","message":"Internal server error"}}`
 	start := time.Date(2026, 12, 17, 0, 0, 0, 0, time.UTC)
 	revision := strings.Repeat("a", 40)
 	version, zero := 2, 0
 	for _, tc := range []struct {
-		name     string
-		list     HistoryReader
-		expected string
+		name, expected, outcome string
+		opts                    Options
 	}{
-		{"disabled", nil, unavailable},
-		{"empty", func(context.Context, string) ([]history.Entry, error) { return []history.Entry{}, nil }, empty},
-		{"nil records", func(context.Context, string) ([]history.Entry, error) { return nil, nil }, empty},
-		{"populated", func(context.Context, string) ([]history.Entry, error) {
-			return []history.Entry{
-				{SourceRevision: revision, ImportedAt: start, Stage: "Discovery", ScopeVersion: &version, Completion: &zero},
-				{SourceRevision: strings.Repeat("b", 40), ImportedAt: start.Add(-time.Hour), Stage: "Discovery"},
-			}, nil
-		}, `{"slug":"zeta","status":"available","history":[
+		{"disabled", unavailable, "not_configured", Options{}},
+		{"invalid configuration", unavailable, "configuration_invalid", Options{HistoryConfigInvalid: true}},
+		{"empty", empty, "available", Options{History: func(context.Context, string) ([]history.Entry, error) {
+			return []history.Entry{}, nil
+		}}},
+		{"nil records", empty, "available", Options{History: func(context.Context, string) ([]history.Entry, error) {
+			return nil, nil
+		}}},
+		{"populated", `{"slug":"zeta","status":"available","history":[
 			{"sourceRevision":"` + revision + `","importedAt":"2026-12-17T00:00:00Z","stage":"Discovery","scopeVersion":2,"completion":0,"frozen":false},
-			{"sourceRevision":"` + strings.Repeat("b", 40) + `","importedAt":"2026-12-16T23:00:00Z","stage":"Discovery","scopeVersion":null,"completion":null,"frozen":false}]}`},
-		{"database error", func(context.Context, string) ([]history.Entry, error) {
+			{"sourceRevision":"` + strings.Repeat("b", 40) + `","importedAt":"2026-12-16T23:00:00Z","stage":"Discovery","scopeVersion":null,"completion":null,"frozen":false}]}`,
+			"available", Options{History: func(context.Context, string) ([]history.Entry, error) {
+				return []history.Entry{
+					{SourceRevision: revision, ImportedAt: start, Stage: "Discovery", ScopeVersion: &version, Completion: &zero},
+					{SourceRevision: strings.Repeat("b", 40), ImportedAt: start.Add(-time.Hour), Stage: "Discovery"},
+				}, nil
+			}}},
+		{"database error", unavailable, "reader_error", Options{History: func(context.Context, string) ([]history.Entry, error) {
 			return nil, errors.New("synthetic private database error")
-		}, unavailable},
-		{"late result", func(ctx context.Context, _ string) ([]history.Entry, error) {
+		}}},
+		{"late result", unavailable, "timeout", Options{History: func(ctx context.Context, _ string) ([]history.Entry, error) {
 			<-ctx.Done()
 			return nil, nil
-		}, unavailable},
+		}}},
+		{"canceled read", unavailable, "canceled", Options{History: func(context.Context, string) ([]history.Entry, error) {
+			return nil, context.Canceled
+		}}},
+		{"reader panic", internalError, "panic", Options{History: func(context.Context, string) ([]history.Entry, error) {
+			panic("synthetic private panic")
+		}}},
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			w := request(NewHandlerWithHistory(s, tc.list), http.MethodGet, "/api/v1/projects/zeta/history", "*")
-			if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("ETag") != "" {
-				t.Fatalf("status=%d headers=%v", w.Code, w.Header())
-			}
-			assertJSON(t, w.Body.Bytes(), tc.expected)
-		})
+		for _, enabled := range []bool{false, true} {
+			t.Run(tc.name+"/signals="+strconv.FormatBool(enabled), func(t *testing.T) {
+				opts := tc.opts
+				var f signalFixture
+				if enabled {
+					f = newTestSignals(t)
+					opts.Signals = f.signals
+				}
+				status, outcome := 200, "success"
+				if tc.outcome == "panic" {
+					status, outcome = 500, "panic"
+				}
+				w := request(NewHandlerWithOptions(s, opts), http.MethodGet, "/api/v1/projects/zeta/history", "*")
+				if w.Code != status || w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("ETag") != "" {
+					t.Fatalf("status=%d headers=%v", w.Code, w.Header())
+				}
+				assertJSON(t, w.Body.Bytes(), tc.expected)
+				if enabled {
+					f.assertHistory(t, httpObservation{"GET " + historyRoute, "GET", historyRoute, outcome, status}, tc.outcome, opts.History != nil)
+				}
+			})
+		}
 	}
 }
 
@@ -67,11 +95,11 @@ func TestHistoryLookupGatesAndContext(t *testing.T) {
 		deadline  time.Time
 	}
 	calls := make(chan lookup, 4)
-	h := NewHandlerWithHistory(s, func(ctx context.Context, slug string) ([]history.Entry, error) {
+	h := NewHandlerWithOptions(s, Options{History: func(ctx context.Context, slug string) ([]history.Entry, error) {
 		deadline, _ := ctx.Deadline()
 		calls <- lookup{slug, RequestID(ctx), time.Until(deadline), deadline}
 		return nil, nil
-	})
+	}})
 	for _, tc := range []struct {
 		method, path string
 		status       int

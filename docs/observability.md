@@ -6,9 +6,17 @@ Implementation plan for [ADR 002](decisions/002-observability-architecture.md), 
 
 Run `go -C go test -race ./internal/telemetry` with a C compiler. Only synthetic tests supply an in-process exporter. The API and snapshot CLI do not initialize the SDK. No endpoint, credentials or network receiver are needed. A nil exporter disables tracing. With an exporter, ambient `OTEL_RESOURCE_ATTRIBUTES` or `OTEL_SERVICE_NAME` disables initialization with a fixed error because the SDK merges environment resources. The caller retains the exporter on rejection.
 
-The local provider samples every test span. Its nonblocking queue holds 256 spans, with batches of up to 64 or a 200 ms wait, a 1 s export timeout and a 2 s shutdown wait. These are local test settings, not delivery guarantees or production budgets. Exporters must honor cancellation. HTTP instrumentation and hosted delivery remain unverified.
+The local provider samples every test span. Its nonblocking queue holds 256 spans, with batches of up to 64 or a 200 ms wait, a 1 s export timeout and a 2 s shutdown wait. These are local test settings, not delivery guarantees or production budgets. Exporters must honor cancellation. Hosted delivery remains unverified.
 
-## One request, two perspectives
+## Local Go HTTP instrumentation
+
+`api.Options.Signals` defaults to nil. Only tests and benchmarks inject a tracer and meter. The API binary has no exporter or SDK provider. Each instrumented request starts a new root, ignoring incoming trace context until there is a trusted propagation path. The existing middleware records one `http.server.request.duration` histogram observation in seconds and ends the server span after resolving the final response. Unsupported methods use `_OTHER`; unmatched routes omit `http.route`. A recovered panic gets the bounded telemetry outcome `panic` while the log retains `server_error`.
+
+For a known project, `portfolio.history.results` counts outcomes, including `not_configured` and `configuration_invalid`. Only an actual reader call creates a `history.read` child and a `portfolio.history.read.duration` measurement in seconds. A failed read can coexist with a successful HTTP fallback. Metric recording does not require a sampled span.
+
+Run `go -C go test -race ./internal/api` and `go -C go test -run '^$' -bench '^BenchmarkHistoryRequest$' -benchmem ./internal/api`. The benchmark compares the no-database fallback with signals off and with local recording and aggregation. It excludes export and network I/O.
+
+## Target cross-service behavior
 
 1. The [Next.js adapter](../app/api/observatory/%5Bslug%5D/history/route.ts) starts a fresh server root. Ignore visitor trace headers, sampling decisions, trace state and baggage, including inherited framework context. Only for an actual private fetch, create one client span and inject a fresh [W3C traceparent](https://opentelemetry.io/docs/concepts/context-propagation/) for that destination. Keep redirects disabled, cancellation and the 2.5 s deadline. Never return trace IDs.
 2. Go continues valid context only on the trusted private path. A [binding](https://vercel.com/docs/services/bindings) grants network access, not caller authentication. Otherwise start a new root. Pass context through the existing worker. End one server observation in [lifecycle](../go/internal/api/middleware.go) after `finish` resolves the final status, including 304. Preserve the 2 s deadline. Late writes cannot revise it. Retain the terminal outcome; classify a recovered panic separately from its 500 only where recovery is known.
