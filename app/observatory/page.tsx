@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { ArrowDown, CircleCheck, CircleDashed, Snowflake } from "lucide-react";
 import Image from "next/image";
 import { ActivityFeed } from "@/components/ActivityFeed";
@@ -6,11 +5,13 @@ import { ObservatoryRecord } from "@/components/ObservatoryRecord";
 import { observatory } from "@/lib/observatory";
 import { apiPort } from "@/lib/project-history";
 import { getProjects } from "@/lib/projects";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "Project Observatory",
-  description: "Project stages, milestone evidence, and a curated engineering log.",
-};
+export const metadata = pageMetadata(
+  "/observatory",
+  "Project Observatory",
+  "Project stages, milestone evidence, and a curated engineering log.",
+);
 
 const methodology = [
   { question: "Why do scopes have versions?", answer: "A new version records a change to the goal or its milestone weights. The reason is shown with the scope, so a changed estimate does not necessarily mean work was gained or lost. Scope versions are separate from software releases." },

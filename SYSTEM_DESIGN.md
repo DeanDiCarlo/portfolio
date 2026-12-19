@@ -8,6 +8,8 @@ One loader reads trusted local MDX with gray-matter, validates strict Zod frontm
 
 The [interaction design](INTERACTION_DESIGN.md) records the later demo-to-Inspector flow and deferred stretch goals for Command, Ask, and model-assisted discovery. Phase 1 uses ordinary links, including stable case-study evidence anchors. There is no discovery dialog or placeholder demo, and no dependency on a Go API, telemetry service, or model provider.
 
+The [metadata policy](lib/site.ts) reads `SITE_ORIGIN` at build time, not from a request. Without a configured origin, or with a non-production `VERCEL_ENV`, the site omits canonical and social URLs, sends noindex directives and lists no sitemap entries. An approved origin enables seven page URLs, not the PDF, API or archive-only projects. The [launch checklist](docs/launch.md) distinguishes indexing from access control.
+
 ## Project Observatory
 
 `/observatory` shows a project index with expandable milestone evidence and a filterable, dated engineering log. Home links to it, and case studies show their scope summary. Stage, scope completion, future operational health, and engineering activity are independent. The log is written and reviewed in source; never auto-publish commits or pull from private repositories. The static Observatory [source was released](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0) on 2026-12-17 UTC, not deployed.

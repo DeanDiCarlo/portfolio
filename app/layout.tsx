@@ -8,7 +8,6 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: "Dean DiCarlo · Engineering Portfolio", template: "%s · Dean DiCarlo" },
-  description: "Dean DiCarlo’s engineering portfolio. Case studies in AI engineering, deployment, and verification.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

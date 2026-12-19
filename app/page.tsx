@@ -7,6 +7,13 @@ import { StageBadge } from "@/components/StageBadge";
 import { WaveEngraving } from "@/components/WaveEngraving";
 import { observatory } from "@/lib/observatory";
 import { getProjects } from "@/lib/projects";
+import { pageMetadata } from "@/lib/site";
+
+export const metadata = pageMetadata(
+  "/",
+  "Dean DiCarlo · Engineering Portfolio",
+  "Dean DiCarlo’s engineering portfolio. Case studies in AI engineering, deployment, and verification.",
+);
 
 const contacts = [
   { label: "GitHub", href: "https://github.com/DeanDiCarlo", Icon: Github },
