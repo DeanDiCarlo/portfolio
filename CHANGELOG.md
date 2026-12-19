@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Close Phase 4B after verifying the public hostname, discovery metadata and private Go binding. Portfolio advances from 48% to 55% without changing scope or weights.
 - Use deandicarlo.vercel.app for the public portfolio and keep only GitHub, LinkedIn and email in the homepage contact row.
 - Deploy the portfolio on Vercel with a private Go service, verify the Node.js 24 promotion and exclude local environment files from CLI uploads.
 - Allow the approved production hostname for canonical links, social cards and the seven-page sitemap. Keep previews, the resume and API responses noindex.

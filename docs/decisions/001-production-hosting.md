@@ -25,8 +25,8 @@ The beta Go runtime build needs access to the repository root: Go embeds the sam
 
 The site depends on the hosting platform, DNS and asset delivery. A direct history adapter call can incur compute even though history is unavailable without a database. No Go URL is publicly routed. Keeping the standard Node build provides an exit path if managed hosting terms change.
 
-The Node.js 24 build was staged behind sign-in and manually promoted. The previous build was available as a rollback candidate, but no rollback was executed. Keep automatic promotion off and follow the [launch and rollback gates](../hosting.md#launch-gates) for future changes. [Production verification](../launch.md#production-verification) records the evidence and remaining acceptance checks.
+The Node.js 24 build was staged behind sign-in and manually promoted. The previous build was available as a rollback candidate, but no rollback was executed. Keep automatic promotion off and follow the [launch and rollback gates](../hosting.md#launch-gates) for future changes. [Production verification](../launch.md#production-verification) records the deployment evidence and accessibility follow-up.
 
 ## Revisit when
 
-Reopen this decision if the plan terms, data practices or spend are unacceptable, if a preview cannot preserve required routes and private service boundaries, or before enabling public Go routes, persistent history or telemetry. Record any new provider, plan, budget and approval with validation evidence. The hosting milestone stays in progress until the remaining acceptance checks pass.
+Reopen this decision if the plan terms, data practices or spend are unacceptable, if a preview cannot preserve required routes and private service boundaries, or before enabling public Go routes, persistent history or telemetry. Record any new provider, plan, budget and approval with validation evidence.

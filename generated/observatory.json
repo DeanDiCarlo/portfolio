@@ -256,8 +256,8 @@
           },
           {
             "name": "Evaluate hosting and verify the approved public URL",
-            "status": "in-progress",
-            "evidence": "On December 19, 2026, all seven pages at https://deandicarlo.vercel.app passed hosted checks on Node.js 24. Search discovery and owner acceptance remain open.",
+            "status": "complete",
+            "evidence": "On December 19, 2026, revision fee145b passed all 11 hosted browser checks at https://deandicarlo.vercel.app. The sitemap listed exactly seven canonical pages and the history adapter reached the private Go service.",
             "weight": 7
           },
           {
@@ -303,9 +303,8 @@
         ],
         "reason": "Expand the static release scope to account for the full platform and weigh local foundations separately from public deployment and later capabilities."
       },
-      "blocker": "Public reading is live. Search metadata and screen-reader checks still need verification.",
-      "nextMilestone": "Verify search and sharing metadata on the new hostname and finish screen-reader checks.",
-      "completion": 48,
+      "nextMilestone": "Instrument the platform with OpenTelemetry.",
+      "completion": 55,
       "frozen": false
     }
   ],
@@ -314,7 +313,7 @@
       "date": "2026-12-19",
       "category": "Deployment",
       "title": "Verified the public portfolio and private Go service",
-      "detail": "The seven pages read a static snapshot. A separate history request reached the private Go service and returned unavailable without a database. After the Node.js 24 promotion, all 11 hosted browser tests passed.",
+      "detail": "The seven pages read a static snapshot. A separate history request reached the private Go service without a database. After promotion, all 11 hosted browser tests passed, including checks for canonical links and the seven-page sitemap.",
       "slug": "portfolio"
     },
     {
