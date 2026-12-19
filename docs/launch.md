@@ -27,9 +27,15 @@ We repeated the local baseline protocol below on the public Node.js 24 deploymen
 
 Median TTFB ranged from 59 to 66 ms. Two warm Home reloads took 16 and 22 ms to first byte. Navigation used Brotli with HIT or PRERENDER cache responses. Home loaded 157027 encoded bytes of JavaScript, 99460 of fonts and 65381 of images. The largest early layout-shift sum was 0.084 on mobile RedBrick, compared with 0.029 locally. This is not full-session CLS.
 
-### Remaining acceptance
+### Phase 4B closeout
 
-Revision `e65b870` was built without `SITE_ORIGIN` and remains noindex until a compatible build is promoted. Set `SITE_ORIGIN=https://deandicarlo.vercel.app` in Production only. Older revisions reject that origin on rebuild; use the existing rollback artifact rather than rebuilding an older revision with the new setting. After promotion, verify seven canonical, indexable pages, the exact sitemap and robots announcement, Open Graph and Twitter URLs, and noindex on the resume, API and missing pages. Keep previews protected and noindex. The owner confirmed the site worked on a phone. Screen-reader verification remains open. Keep Portfolio at 48% until acceptance is complete.
+On 2026-12-19, [revision fee145b](https://github.com/DeanDiCarlo/portfolio/commit/fee145ba1219fdb53c4069f13391cab8a52e341c) passed [main CI](https://github.com/DeanDiCarlo/portfolio/actions/runs/50542634031) and was manually promoted to [deandicarlo.vercel.app](https://deandicarlo.vercel.app). The lab measurements above describe the earlier build, not this revision.
+
+- All 11 hosted Chromium tests passed. The seven canonical pages were indexable, with Open Graph and Twitter metadata. [robots.txt](https://deandicarlo.vercel.app/robots.txt) advertised the [seven-page sitemap](https://deandicarlo.vercel.app/sitemap.xml). The PDF, API and missing pages retained noindex. Indexability does not prove search engine inclusion.
+- The old address redirected with HTTP 308 and preserved paths and queries. The hosted homepage and Observatory passed checks at 390 and 1440 CSS pixels. A matching internal history request confirmed the private Go binding. The public Go health path returned 404.
+- The owner confirmed phone use. Phase 4B closes the hosting milestone, not the later accessibility milestone. Manual screen-reader navigation remains an explicit follow-up; keyboard testing is not a substitute.
+
+Keep `SITE_ORIGIN=https://deandicarlo.vercel.app` in Production only and previews protected and noindex. The prior `e65b870` build was listed as a rollback candidate but was not restored. It was built without `SITE_ORIGIN` and would restore noindex. Use the existing artifact rather than rebuilding that revision with the new origin.
 
 ### Repeatable promotion
 
