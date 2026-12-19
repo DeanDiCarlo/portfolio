@@ -46,15 +46,14 @@ Opt-in local history -> same-origin Next adapter -> loopback Go API -> local Pos
 Vercel Services -> Next adapter -> private Go API (request-time binding, no hosted history)
 ```
 
-Static reading uses the tracked snapshot without an API call. The optional local history UI leaves that snapshot in place when the API is unreachable. There is no hosted database, project monitoring, telemetry, or private collection.
+Static reading uses the tracked snapshot without an API call. The optional local history UI leaves that snapshot in place when the API is unreachable. There is no hosted database, project monitoring, application telemetry export, or visitor analytics.
 
 Future components, subject to separate approval:
 
 ```text
 GitHub Actions schedule -> concurrent Go worker
 Go API + worker -> pgx -> Supabase Postgres (project health)
-Go spans + metrics + slog bridge -> OTLP -> Grafana Cloud Tempo / Mimir / Loki
-                                          -> private Grafana
+Next.js history adapter + private Go API -> OTLP -> private Grafana Cloud (candidate)
 Opt-in demo -> Go public projection -> Platform Inspector
 Consented events / voluntary introductions -> private Supabase schema + outbox
                                              -> authorized dashboard / notifications
@@ -64,7 +63,7 @@ Do not fabricate live data. A proposed GitHub Actions schedule would run the Go 
 
 [ADR 001](docs/decisions/001-production-hosting.md) records the initial Vercel Hobby deployment. Next.js on Node.js 24 is the only publicly routed service. Its dynamic history adapter can call the private Go 1.25 API through `OBSERVATORY_API_URL` at request time. The Go build embeds the same tracked snapshot through a local module in `generated/`. Production has no history controls. See [production verification](docs/launch.md#phase-4b-closeout) for the promotion, discovery checks and remaining screen-reader coverage.
 
-The [local history Compose setup](docs/postgres.md) runs only PostgreSQL. A later observability stack may add Grafana, OpenTelemetry Collector, Tempo, Loki, and Prometheus for PromQL parity (not local Mimir). Version dashboards and alerts alongside their queries; add Terraform or Grafana Alloy only if provisioning or collection needs justify them.
+The [local history Compose setup](docs/postgres.md) runs only PostgreSQL. Start telemetry tests with in-memory exporters and local doubles, not another service.
 
 ### Implemented local API
 
@@ -98,9 +97,9 @@ Future `/api/v1` capabilities include approved target observations, opt-in inspe
 
 #### Private observability
 
-The proposed Go instrumentation would emit OpenTelemetry spans and metrics and bridge sanitized `slog` records into OTLP. A managed stack could use Tempo for traces, Mimir for Prometheus-compatible metric storage and queries, and Loki for logs. Push via OTLP; do not run a scraper against ephemeral functions. Bound queues, export deadlines, and shutdown flushes. Export failure must not block or fail a product request. Keep Grafana and its query credentials private.
+[ADR 002](docs/decisions/002-observability-architecture.md) proposes explicit OpenTelemetry instrumentation of the private Go API and the Next.js history adapter. The [telemetry policy and verification plan](docs/observability.md) defines which fields may leave the process and how to verify delivery without depending on it. Keep backend access private. API activity cannot establish website uptime, portfolio progress or visitor behavior.
 
-Use low-cardinality route templates and bounded status/operation labels, not raw paths, handles, query strings, or IDs. Measure HTTP duration and errors, DB latency, missed worker runs, export failures, and data freshness. Carry context and deadlines across Go goroutines, with a bounded context for each scheduled run. Traces explain Go execution; they are not reports on scope completion, project uptime, or visitor activity. Do not synthesize traces for static page loads. Set SLOs only after collecting baselines.
+For future scheduled work, propagate cancellation across goroutines, bound each run and distinguish missed runs from stale data. Do not instrument workers that do not exist.
 
 #### Public project health
 
@@ -143,7 +142,7 @@ Persist the event and any notification intent in one transaction. Use a stable d
 1. **Static site.** Source and site are public. Preserve six validated entries, four case-study routes, and 404s for archive/unknown slugs. Verify navigation without JavaScript, evidence links, desktop/mobile layouts, keyboard use, diagrams, resume, and public links. Review the exact file set and get approval before each deployment; verify the resulting public URL separately.
 2. **Milestones and feed (released source).** The offline CLI adds Portfolio as the seventh Observatory entry, linking to the [repository](https://github.com/DeanDiCarlo/portfolio) with no featured row, archive row, or case-study route. GitHub source publication and verified deployment are separate milestones. Check scoring rules, deterministic snapshots, frozen/unknown state, keyboard evidence, and filtering without live services.
 3. **Read API, persistence, and static-first integration (merged).** The [five ordered steps](docs/phase-3.md) delivered a byte-preserving core refactor, local read API and OpenAPI contract, middleware, local PostgreSQL history, and optional history UI. The initial deployment keeps Go private and database-free. Further production changes and provider use require separate approval.
-4. **OpenTelemetry and managed LGTM.** Verify sanitized spans, metrics, and logs in private Grafana and that export failures do not block requests. Version the dashboards and alerts; gather baselines before SLOs.
+4. **Private observability.** Verify sanitized cross-service delivery and failure isolation first. Then verify private dashboards and alerts against known synthetic operations. Gather baselines before setting SLOs.
 5. **Public monitoring.** Approve targets and schedule the worker. Test deduplication, target versus monitor failure, missed slots, freshness, coverage, latency, and incidents.
 6. **Recorded Inspector.** Link a case-study demo to its recorded request. Verify the service map, waterfall spans, safe logs, and return to reading position. Test tab accessibility and provenance labels, and review fixtures for safe fields. No live execution required.
 7. **Live Inspector.** Link the opted-in demo request to the same inspection and return flow. Test caller isolation, allowlisting, rate limits, handle expiration, telemetry projection, and the explicitly labeled recorded fallback on timeout or failure. Navigation and reading remain usable if the live path fails.
