@@ -1,7 +1,11 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -20,6 +24,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
 )
 
 const (
@@ -239,6 +244,100 @@ func TestHTTPSignals(t *testing.T) {
 			if sc := server.SpanContext(); sc.TraceID() == inherited.TraceID() ||
 				sc.TraceID() == headerTrace || sc.TraceState().Len() != 0 {
 				t.Fatal("server span inherited request trace context")
+			}
+		})
+	}
+}
+
+func TestRequestLogCorrelation(t *testing.T) {
+	s, err := LoadSnapshot(strings.NewReader(testSnapshot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		sampler sdktrace.Sampler
+	}{
+		{"sampled", sdktrace.AlwaysSample()},
+		{"unsampled", sdktrace.NeverSample()},
+		{"noop", sdktrace.AlwaysSample()},
+		{"disabled", sdktrace.AlwaysSample()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newTestSignals(t, sdktrace.WithSampler(tc.sampler))
+			opts := Options{Signals: f.signals, History: func(context.Context, string) ([]history.Entry, error) {
+				return nil, errors.New("synthetic-private-error")
+			}}
+			switch tc.name {
+			case "noop":
+				f.signals.tracer = noop.NewTracerProvider().Tracer("test")
+			case "disabled":
+				opts.Signals = nil
+			}
+			var logs bytes.Buffer
+			h := lifecycle(routes(s, opts), slog.New(slog.NewJSONHandler(&logs, nil)), time.Second, &limiter{}, opts.Signals)
+			inherited := trace.NewSpanContext(trace.SpanContextConfig{
+				TraceID: trace.TraceID{1}, SpanID: trace.SpanID{1}, TraceFlags: trace.FlagsSampled, Remote: true,
+			})
+			headerTrace, headerSpan := trace.TraceID{2}, trace.SpanID{2}
+			ctx := trace.ContextWithRemoteSpanContext(t.Context(), inherited)
+			r := httptest.NewRequestWithContext(ctx, http.MethodGet, "/api/v1/projects/zeta/history?test=synthetic-query", nil)
+			r.Header.Set("Traceparent", "00-"+headerTrace.String()+"-"+headerSpan.String()+"-01")
+			r.Header.Set("Tracestate", "vendor=synthetic-state")
+			r.Header.Set("User-Agent", "synthetic-agent")
+			r.Header.Set("X-Request-ID", "synthetic-injected-id")
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != http.StatusOK {
+				t.Fatalf("response status=%d", w.Code)
+			}
+			assertJSON(t, w.Body.Bytes(), `{"slug":"zeta","status":"unavailable","history":null}`)
+
+			if raw := logs.String(); strings.Contains(raw, "synthetic-") || strings.Contains(raw, "zeta") {
+				t.Fatal("terminal log exposed request or history data")
+			}
+			dec := json.NewDecoder(bytes.NewReader(logs.Bytes()))
+			entry := readLog(t, dec)
+			assertEndOfLog(t, dec)
+			if entry.RequestID == "" || entry.RequestID != w.Header().Get("X-Request-ID") ||
+				entry.Method != "GET" || entry.Route != historyRoute || entry.Status != w.Code || entry.Outcome != "success" {
+				t.Fatalf("unexpected terminal log: %+v", entry)
+			}
+
+			wantFields := []string{"time", "level", "msg", "request_id", "method", "route", "status", "duration_ms", "outcome"}
+			privateIDs := []string{inherited.TraceID().String(), inherited.SpanID().String(), headerTrace.String(), headerSpan.String()}
+			if tc.name == "sampled" {
+				wantFields = append(wantFields, "trace_id", "span_id")
+				server, _ := f.assertHTTP(t, httpObservation{"GET " + historyRoute, "GET", historyRoute, "success", 200}, "reader_error")
+				sc := server.SpanContext()
+				if entry.TraceID != sc.TraceID().String() || entry.SpanID != sc.SpanID().String() {
+					t.Fatal("terminal log did not correlate with the server span")
+				}
+				if len(f.recorder.Ended()) != 2 {
+					t.Fatal("expected the HTTP span and a history child")
+				}
+				for _, span := range f.recorder.Ended() {
+					sc := span.SpanContext()
+					privateIDs = append(privateIDs, sc.TraceID().String(), sc.SpanID().String())
+				}
+			}
+			var fields map[string]json.RawMessage
+			if err := json.Unmarshal(logs.Bytes(), &fields); err != nil {
+				t.Fatal(err)
+			}
+			if len(fields) != len(wantFields) {
+				t.Fatalf("log has %d fields, want %d", len(fields), len(wantFields))
+			}
+			for _, field := range wantFields {
+				if _, ok := fields[field]; !ok {
+					t.Fatalf("log is missing %q", field)
+				}
+			}
+			response := fmt.Sprint(w.Header()) + w.Body.String()
+			for _, id := range privateIDs {
+				if strings.Contains(response, id) {
+					t.Fatal("response exposed a trace or span ID")
+				}
 			}
 		})
 	}

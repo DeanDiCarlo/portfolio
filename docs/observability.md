@@ -14,6 +14,8 @@ The local provider samples every test span. Its nonblocking queue holds 256 span
 
 For a known project, `portfolio.history.results` counts outcomes, including `not_configured` and `configuration_invalid`. Only an actual reader call creates a `history.read` child and a `portfolio.history.read.duration` measurement in seconds. A failed read can coexist with a successful HTTP fallback. Metric recording does not require a sampled span.
 
+The existing terminal `slog` record includes private `trace_id` and `span_id` only for a recording, sampled server span. They identify the HTTP operation, not a history child. Disabled, no-op and unsampled requests keep the original fields. `X-Request-ID` stays independent. No log bridge is registered: forwarding the entire logger would include unreviewed startup diagnostics. Revisit a single allowlisted bridge when private log delivery is approved.
+
 Run `go -C go test -race ./internal/api` and `go -C go test -run '^$' -bench '^BenchmarkHistoryRequest$' -benchmem ./internal/api`. The benchmark compares the no-database fallback with signals off and with local recording and aggregation. It excludes export and network I/O.
 
 ## Target cross-service behavior
