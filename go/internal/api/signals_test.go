@@ -1,0 +1,289 @@
+package api
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/DeanDiCarlo/portfolio/go/internal/history"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
+	"go.opentelemetry.io/otel/sdk/metric/exemplar"
+	"go.opentelemetry.io/otel/sdk/metric/metricdata"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"go.opentelemetry.io/otel/trace"
+)
+
+const (
+	httpDurationMetric    = "http.server.request.duration"
+	historyDurationMetric = "portfolio.history.read.duration"
+	historyResultsMetric  = "portfolio.history.results"
+	historyRoute          = "/api/v1/projects/{slug}/history"
+)
+
+type signalFixture struct {
+	signals  *Signals
+	recorder *tracetest.SpanRecorder
+	reader   *sdkmetric.ManualReader
+}
+
+func newTestSignals(t *testing.T, opts ...sdktrace.TracerProviderOption) signalFixture {
+	t.Helper()
+	recorder := tracetest.NewSpanRecorder()
+	defaults := []sdktrace.TracerProviderOption{sdktrace.WithSampler(sdktrace.AlwaysSample()), sdktrace.WithSpanProcessor(recorder)}
+	tp := sdktrace.NewTracerProvider(append(defaults, opts...)...)
+	reader := sdkmetric.NewManualReader()
+	mp := sdkmetric.NewMeterProvider(sdkmetric.WithReader(reader), sdkmetric.WithExemplarFilter(exemplar.AlwaysOffFilter))
+	for _, shutdown := range []func(context.Context) error{tp.Shutdown, mp.Shutdown} {
+		t.Cleanup(func() {
+			if err := shutdown(context.Background()); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	signals, err := NewSignals(tp.Tracer("test"), mp.Meter("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return signalFixture{signals, recorder, reader}
+}
+
+func (f signalFixture) metrics(t *testing.T) map[string]metricdata.Metrics {
+	t.Helper()
+	var data metricdata.ResourceMetrics
+	if err := f.reader.Collect(t.Context(), &data); err != nil {
+		t.Fatal(err)
+	}
+	metrics := make(map[string]metricdata.Metrics)
+	for _, scope := range data.ScopeMetrics {
+		for _, measurement := range scope.Metrics {
+			metrics[measurement.Name] = measurement
+		}
+	}
+	return metrics
+}
+
+type httpObservation struct {
+	name, method, route, outcome string
+	status                       int
+}
+
+func (want httpObservation) attributes() []attribute.KeyValue {
+	attrs := []attribute.KeyValue{
+		attribute.String("http.request.method", want.method),
+		attribute.Int("http.response.status_code", want.status),
+		attribute.String("portfolio.request.outcome", want.outcome),
+	}
+	if want.route != "" {
+		attrs = append(attrs, attribute.String("http.route", want.route))
+	}
+	if want.status >= 500 {
+		attrs = append(attrs, attribute.String("error.type", strconv.Itoa(want.status)))
+	}
+	return attrs
+}
+
+func assertHistogram(t *testing.T, measurement metricdata.Metrics, attrs []attribute.KeyValue, elapsed time.Duration) {
+	t.Helper()
+	hist, ok := measurement.Data.(metricdata.Histogram[float64])
+	if !ok || measurement.Unit != "s" || len(hist.DataPoints) != 1 {
+		t.Fatalf("want one histogram point in seconds, got %+v", measurement)
+	}
+	point := hist.DataPoints[0]
+	set := attribute.NewSet(attrs...)
+	if point.Count != 1 || !point.Attributes.Equals(&set) || len(point.Exemplars) != 0 ||
+		point.Sum <= 0 || (elapsed > 0 && point.Sum != elapsed.Seconds()) {
+		t.Fatalf("%s point=%+v, want labels %v, count 1, duration %v and no exemplars",
+			measurement.Name, point, set, elapsed)
+	}
+}
+
+func assertSignalSpan(t *testing.T, span sdktrace.ReadOnlySpan, name string, status codes.Code, attrs []attribute.KeyValue) {
+	t.Helper()
+	got, want := attribute.NewSet(span.Attributes()...), attribute.NewSet(attrs...)
+	if span.Name() != name || span.Status() != (sdktrace.Status{Code: status}) ||
+		len(span.Events()) != 0 || len(span.Links()) != 0 ||
+		!span.SpanContext().IsValid() || !span.SpanContext().IsSampled() || !got.Equals(&want) {
+		t.Fatalf("span=%q status=%+v attributes=%v events=%d links=%d; want %q %v %v with no events or links",
+			span.Name(), span.Status(), got, len(span.Events()), len(span.Links()), name, status, want)
+	}
+}
+
+func (f signalFixture) assertHTTP(t *testing.T, want httpObservation, historyOutcome string) (sdktrace.ReadOnlySpan, map[string]metricdata.Metrics) {
+	t.Helper()
+	metrics := f.metrics(t)
+	ended := f.recorder.Ended()
+	var server sdktrace.ReadOnlySpan
+	for _, span := range ended {
+		if span.SpanKind() == trace.SpanKindServer {
+			if server != nil {
+				t.Fatal("multiple terminal HTTP spans")
+			}
+			server = span
+		}
+	}
+	if server == nil || server.Parent().IsValid() {
+		t.Fatal("expected a terminal root server span")
+	}
+	attrs := want.attributes()
+	assertHistogram(t, metrics[httpDurationMetric], attrs, server.EndTime().Sub(server.StartTime()))
+	status := codes.Unset
+	if want.status >= 500 {
+		status = codes.Error
+	}
+	if historyOutcome != "" {
+		attrs = append(attrs, attribute.String("portfolio.history.outcome", historyOutcome))
+	} else if len(ended) != 1 || len(metrics) != 1 {
+		t.Fatalf("got %d spans and %d metrics, want only one HTTP span and metric", len(ended), len(metrics))
+	}
+	assertSignalSpan(t, server, want.name, status, attrs)
+	return server, metrics
+}
+
+func (f signalFixture) assertHistory(t *testing.T, want httpObservation, outcome string, read bool) {
+	t.Helper()
+	server, metrics := f.assertHTTP(t, want, outcome)
+	attrs := []attribute.KeyValue{attribute.String("portfolio.history.outcome", outcome)}
+	assertHistoryCount(t, metrics[historyResultsMetric], attrs)
+	ended := f.recorder.Ended()
+	if !read {
+		if len(ended) != 1 || len(metrics) != 2 {
+			t.Fatalf("unconfigured history emitted extra signals: %d spans, %d metrics", len(ended), len(metrics))
+		}
+		return
+	}
+	if len(ended) != 2 || len(metrics) != 3 {
+		t.Fatalf("history read emitted %d spans, %d metrics; want 2 spans, 3 metrics", len(ended), len(metrics))
+	}
+	child := ended[0]
+	if child.SpanKind() != trace.SpanKindInternal ||
+		child.Parent().SpanID() != server.SpanContext().SpanID() ||
+		child.SpanContext().TraceID() != server.SpanContext().TraceID() {
+		t.Fatal("history read was not a child of the HTTP span")
+	}
+	status := codes.Unset
+	if outcome != "available" {
+		status = codes.Error
+	}
+	assertSignalSpan(t, child, "history.read", status, attrs)
+	assertHistogram(t, metrics[historyDurationMetric], attrs, child.EndTime().Sub(child.StartTime()))
+}
+
+func assertHistoryCount(t *testing.T, measurement metricdata.Metrics, attrs []attribute.KeyValue) {
+	t.Helper()
+	counter, ok := measurement.Data.(metricdata.Sum[int64])
+	if !ok || !counter.IsMonotonic || len(counter.DataPoints) != 1 {
+		t.Fatalf("want one history result counter point, got %+v", measurement)
+	}
+	point := counter.DataPoints[0]
+	set := attribute.NewSet(attrs...)
+	if point.Value != 1 || !point.Attributes.Equals(&set) || len(point.Exemplars) != 0 {
+		t.Fatalf("history results point=%+v, want labels %v, count 1 and no exemplars", point, set)
+	}
+}
+
+func TestHTTPSignals(t *testing.T) {
+	s, err := LoadSnapshot(strings.NewReader(testSnapshot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const project = "/api/v1/projects/{slug}"
+	for _, tc := range []struct {
+		method, path string
+		want         httpObservation
+	}{
+		{"GET", "/api/v1/projects/zeta", httpObservation{"GET " + project, "GET", project, "success", 200}},
+		{"HEAD", "/api/v1/projects/zeta", httpObservation{"HEAD " + project, "HEAD", project, "success", 304}},
+		{"GET", "/api/v1/projects/synthetic-slug/history", httpObservation{"GET " + historyRoute, "GET", historyRoute, "client_error", 404}},
+		{"GET", "/synthetic-path", httpObservation{"GET", "GET", "", "client_error", 404}},
+		{"SYNTHETICMETHOD", "/api/v1/projects/zeta/history", httpObservation{"HTTP " + historyRoute, "_OTHER", historyRoute, "client_error", 405}},
+		{"GET", "/api/v1/projects/zeta", httpObservation{"GET " + project, "GET", project, "rate_limited", 429}},
+	} {
+		t.Run(tc.want.outcome+"/"+strconv.Itoa(tc.want.status)+"/"+tc.path, func(t *testing.T) {
+			f := newTestSignals(t)
+			limit := &limiter{}
+			if tc.want.status == 429 {
+				limit = &limiter{initialized: true, last: time.Now().Add(time.Hour)}
+			}
+			opts := Options{Signals: f.signals, History: func(context.Context, string) ([]history.Entry, error) {
+				t.Error("unexpected history read")
+				return nil, nil
+			}}
+			h := lifecycle(routes(s, opts), slog.New(slog.NewTextHandler(io.Discard, nil)), time.Second, limit, f.signals)
+			inherited := trace.NewSpanContext(trace.SpanContextConfig{
+				TraceID: trace.TraceID{1}, SpanID: trace.SpanID{1}, TraceFlags: trace.FlagsSampled, Remote: true,
+			})
+			headerTrace := trace.TraceID{2}
+			ctx := trace.ContextWithRemoteSpanContext(t.Context(), inherited)
+			r := httptest.NewRequestWithContext(ctx, tc.method, tc.path+"?test=synthetic-query", nil)
+			r.Header.Set("Traceparent", "00-"+headerTrace.String()+"-0200000000000000-01")
+			r.Header.Set("Tracestate", "vendor=synthetic-state")
+			r.Header.Set("User-Agent", "synthetic-agent")
+			if tc.want.status == 304 {
+				r.Header.Set("If-None-Match", "*")
+			}
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != tc.want.status || w.Header().Get("Traceparent") != "" {
+				t.Fatalf("response status=%d traceparent=%q", w.Code, w.Header().Get("Traceparent"))
+			}
+			server, _ := f.assertHTTP(t, tc.want, "")
+			if sc := server.SpanContext(); sc.TraceID() == inherited.TraceID() ||
+				sc.TraceID() == headerTrace || sc.TraceState().Len() != 0 {
+				t.Fatal("server span inherited request trace context")
+			}
+		})
+	}
+}
+
+func TestProjectMetricsGroupByTemplate(t *testing.T) {
+	s, err := LoadSnapshot(strings.NewReader(testSnapshot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newTestSignals(t)
+	h := NewHandlerWithOptions(s, Options{Signals: f.signals})
+	for _, slug := range []string{"zeta", "alpha"} {
+		if w := request(h, http.MethodGet, "/api/v1/projects/"+slug+"?q="+slug); w.Code != 200 {
+			t.Fatalf("unexpected status %d", w.Code)
+		}
+	}
+	hist, ok := f.metrics(t)[httpDurationMetric].Data.(metricdata.Histogram[float64])
+	if !ok || len(hist.DataPoints) != 1 || hist.DataPoints[0].Count != 2 {
+		t.Fatalf("want two requests in one histogram series, got %+v", hist.DataPoints)
+	}
+}
+
+func TestSignalsRecordMetricsWithoutSampledSpans(t *testing.T) {
+	s, err := LoadSnapshot(strings.NewReader(testSnapshot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newTestSignals(t, sdktrace.WithSampler(sdktrace.NeverSample()))
+	h := NewHandlerWithOptions(s, Options{Signals: f.signals, History: func(context.Context, string) ([]history.Entry, error) {
+		return nil, nil
+	}})
+	if w := request(h, http.MethodGet, "/api/v1/projects/zeta/history"); w.Code != 200 {
+		t.Fatalf("response status=%d", w.Code)
+	}
+	if got := len(f.recorder.Ended()); got != 0 {
+		t.Fatalf("sampled %d spans with NeverSample", got)
+	}
+	metrics := f.metrics(t)
+	if len(metrics) != 3 {
+		t.Fatalf("got %d metrics, want 3", len(metrics))
+	}
+	want := httpObservation{"GET " + historyRoute, "GET", historyRoute, "success", 200}
+	assertHistogram(t, metrics[httpDurationMetric], want.attributes(), 0)
+	attrs := []attribute.KeyValue{attribute.String("portfolio.history.outcome", "available")}
+	assertHistogram(t, metrics[historyDurationMetric], attrs, 0)
+	assertHistoryCount(t, metrics[historyResultsMetric], attrs)
+}

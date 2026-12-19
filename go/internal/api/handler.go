@@ -50,16 +50,22 @@ const (
 
 type HistoryReader func(context.Context, string) ([]history.Entry, error)
 
+type Options struct {
+	History              HistoryReader
+	HistoryConfigInvalid bool
+	Signals              *Signals
+}
+
 // NewHandler exposes a validated snapshot as read-only resources.
 func NewHandler(s observatory.Snapshot) http.Handler {
-	return NewHandlerWithHistory(s, nil)
+	return NewHandlerWithOptions(s, Options{})
 }
 
-func NewHandlerWithHistory(s observatory.Snapshot, list HistoryReader) http.Handler {
-	return lifecycle(routes(s, list), slog.Default(), 2*time.Second, &limiter{})
+func NewHandlerWithOptions(s observatory.Snapshot, opts Options) http.Handler {
+	return lifecycle(routes(s, opts), slog.Default(), 2*time.Second, &limiter{}, opts.Signals)
 }
 
-func routes(s observatory.Snapshot, list HistoryReader) *http.ServeMux {
+func routes(s observatory.Snapshot, opts Options) *http.ServeMux {
 	projects := make(map[string]observatory.ScoredProject, len(s.Projects))
 	summaries := make([]projectSummary, 0, len(s.Projects))
 	for _, p := range s.Projects {
@@ -120,15 +126,21 @@ func routes(s observatory.Snapshot, list HistoryReader) *http.ServeMux {
 	read("/projects/{slug}/history", withProject(func(w http.ResponseWriter, r *http.Request, p observatory.ScoredProject) {
 		status := "unavailable"
 		var entries []history.Entry
-		if list != nil {
+		if opts.History != nil {
 			ctx, cancel := context.WithTimeout(r.Context(), 750*time.Millisecond)
 			defer cancel()
-			if records, err := list(ctx, p.Slug); err == nil && ctx.Err() == nil {
+			if records, ok := opts.readHistory(ctx, p.Slug); ok {
 				status, entries = "available", records
 				if entries == nil {
 					entries = []history.Entry{}
 				}
 			}
+		} else if opts.Signals != nil {
+			outcome := "not_configured"
+			if opts.HistoryConfigInvalid {
+				outcome = "configuration_invalid"
+			}
+			opts.Signals.historyResult(r.Context(), outcome)
 		}
 		writeJSON(w, http.StatusOK, struct {
 			projectStatus

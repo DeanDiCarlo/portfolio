@@ -97,7 +97,7 @@ Future `/api/v1` capabilities include approved target observations, opt-in inspe
 
 #### Private observability
 
-[ADR 002](docs/decisions/002-observability-architecture.md) proposes explicit OpenTelemetry instrumentation of the private Go API and the Next.js history adapter. The [telemetry policy and verification plan](docs/observability.md) defines which fields may leave the process and how to verify delivery without depending on it. Keep backend access private. API activity cannot establish website uptime, portfolio progress or visitor behavior.
+[ADR 002](docs/decisions/002-observability-architecture.md) proposes tracing across the Next.js history adapter and private Go API. Go supports injected traces and metrics in local tests only. The deployed request path has no application exporter. The [telemetry policy and verification plan](docs/observability.md) defines which fields may leave the process and how to verify delivery without depending on it. Keep backend access private. API activity cannot establish website uptime, portfolio progress or visitor behavior.
 
 For future scheduled work, propagate cancellation across goroutines, bound each run and distinguish missed runs from stale data. Do not instrument workers that do not exist.
 

@@ -53,21 +53,22 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	var list api.HistoryReader
+	var opts api.Options
 	if url := os.Getenv("OBSERVATORY_HISTORY_URL"); url != "" {
 		pool, err := history.Open(ctx, url)
 		if err != nil {
+			opts.HistoryConfigInvalid = true
 			slog.Warn("invalid PostgreSQL history configuration; history unavailable")
 		} else {
 			defer pool.Close()
-			list = func(ctx context.Context, slug string) ([]history.Entry, error) {
+			opts.History = func(ctx context.Context, slug string) ([]history.Entry, error) {
 				return history.List(ctx, pool, slug)
 			}
 		}
 	}
 
 	server := &http.Server{
-		Addr: *addr, Handler: api.NewHandlerWithHistory(snapshot, list),
+		Addr: *addr, Handler: api.NewHandlerWithOptions(snapshot, opts),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      5 * time.Second,

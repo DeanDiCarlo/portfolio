@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"go.opentelemetry.io/otel/trace"
 )
 
 type requestIDKey struct{}
@@ -21,10 +23,11 @@ func RequestID(ctx context.Context) string {
 }
 
 type response struct {
-	header http.Header
-	status int
-	body   bytes.Buffer
-	route  string
+	header    http.Header
+	status    int
+	body      bytes.Buffer
+	route     string
+	recovered bool
 }
 
 func (p *response) Header() http.Header { return p.header }
@@ -51,6 +54,7 @@ func execute(next http.Handler, r *http.Request) (p *response) {
 	defer func() {
 		if recover() != nil {
 			p = failure(http.StatusInternalServerError, "internal_error", "Internal server error")
+			p.recovered = true
 		}
 		p.route = r.Pattern
 	}()
@@ -64,7 +68,7 @@ func canonicalPath(r *http.Request) bool {
 	return strings.HasPrefix(escaped, "/") && escaped == path.Clean(escaped)
 }
 
-func lifecycle(next *http.ServeMux, logger *slog.Logger, timeout time.Duration, limit *limiter) http.Handler {
+func lifecycle(next *http.ServeMux, logger *slog.Logger, timeout time.Duration, limit *limiter, signals *Signals) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		var b [16]byte
@@ -73,6 +77,10 @@ func lifecycle(next *http.ServeMux, logger *slog.Logger, timeout time.Duration, 
 		id := hex.EncodeToString(b[:])
 		ctx, cancel := context.WithTimeout(context.WithValue(r.Context(), requestIDKey{}, id), timeout)
 		defer cancel()
+		var span trace.Span
+		if signals != nil {
+			ctx, span = signals.tracer.Start(ctx, "HTTP", trace.WithNewRoot(), trace.WithSpanKind(trace.SpanKindServer), trace.WithTimestamp(start))
+		}
 
 		pathOK := canonicalPath(r)
 		var p *response
@@ -133,8 +141,12 @@ func lifecycle(next *http.ServeMux, logger *slog.Logger, timeout time.Duration, 
 				outcome = "success"
 			}
 		}
+		end := time.Now()
+		if signals != nil {
+			signals.finishHTTP(ctx, span, method, route, status, outcome, p.recovered, start, end)
+		}
 		logger.InfoContext(ctx, "http request", "request_id", id, "method", method, "route", route,
-			"status", status, "duration_ms", float64(time.Since(start))/float64(time.Millisecond), "outcome", outcome)
+			"status", status, "duration_ms", float64(end.Sub(start))/float64(time.Millisecond), "outcome", outcome)
 	})
 }
 
