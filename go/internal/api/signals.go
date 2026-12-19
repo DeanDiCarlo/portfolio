@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"errors"
+	"net/http"
 	"strconv"
 	"time"
 
@@ -10,6 +11,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/metric"
+	"go.opentelemetry.io/otel/propagation"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -17,6 +19,7 @@ type Signals struct {
 	tracer                     trace.Tracer
 	httpDuration, readDuration metric.Float64Histogram
 	historyResults             metric.Int64Counter
+	trustHistoryParent         bool
 }
 
 func NewSignals(tracer trace.Tracer, meter metric.Meter) (*Signals, error) {
@@ -40,6 +43,27 @@ func NewSignals(tracer trace.Tracer, meter metric.Meter) (*Signals, error) {
 		return nil, err
 	}
 	return &Signals{tracer: tracer, httpDuration: httpDuration, readDuration: readDuration, historyResults: results}, nil
+}
+
+// WithTrustedHistoryParent is for a listener isolated to the trusted adapter. A route alone cannot authenticate callers.
+func (s Signals) WithTrustedHistoryParent() *Signals {
+	s.trustHistoryParent = true
+	return &s
+}
+
+func (s *Signals) startHTTP(ctx context.Context, r *http.Request, mux *http.ServeMux, start time.Time) (context.Context, trace.Span) {
+	opts := []trace.SpanStartOption{trace.WithSpanKind(trace.SpanKindServer), trace.WithTimestamp(start)}
+	if s.trustHistoryParent && r.Method == http.MethodGet && canonicalPath(r) {
+		_, pattern := mux.Handler(r)
+		values := r.Header.Values("Traceparent")
+		if pattern == "/api/v1/projects/{slug}/history" && len(values) == 1 {
+			parent := propagation.TraceContext{}.Extract(context.Background(), propagation.MapCarrier{"traceparent": values[0]})
+			if sc := trace.SpanContextFromContext(parent); sc.IsValid() {
+				return s.tracer.Start(trace.ContextWithRemoteSpanContext(ctx, sc), "HTTP", opts...)
+			}
+		}
+	}
+	return s.tracer.Start(ctx, "HTTP", append(opts, trace.WithNewRoot())...)
 }
 
 func (s *Signals) finishHTTP(ctx context.Context, span trace.Span, method, route string, status int, outcome string, recovered bool, start, end time.Time) {

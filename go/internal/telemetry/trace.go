@@ -28,7 +28,7 @@ func NewTracer(exporter sdktrace.SpanExporter) (trace.Tracer, func() error, erro
 	}
 	provider := sdktrace.NewTracerProvider(
 		sdktrace.WithResource(resource.NewSchemaless(attribute.String("service.name", "portfolio-api"))),
-		sdktrace.WithSampler(sdktrace.AlwaysSample()),
+		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.AlwaysSample())),
 		sdktrace.WithBatcher(exporter,
 			sdktrace.WithMaxQueueSize(256),
 			sdktrace.WithMaxExportBatchSize(64),
