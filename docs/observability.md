@@ -1,0 +1,44 @@
+# Private observability
+
+Proposed contract for [ADR 002](decisions/002-observability-architecture.md), not a deployment record. The [Project Observatory](observatory.md) scores reviewed evidence offline. Neither snapshot generation nor ordinary reading should initialize an exporter or call history.
+
+## One request, two perspectives
+
+1. The [Next.js adapter](../app/api/observatory/%5Bslug%5D/history/route.ts) starts a fresh server root. Ignore visitor trace headers, sampling decisions, trace state and baggage, including inherited framework context. Only for an actual private fetch, create one client span and inject a fresh [W3C traceparent](https://opentelemetry.io/docs/concepts/context-propagation/) for that destination. Keep redirects disabled, cancellation and the 2.5 s deadline. Never return trace IDs.
+2. Go continues valid context only on the trusted private path. A [binding](https://vercel.com/docs/services/bindings) grants network access, not caller authentication. Otherwise start a new root. Pass context through the existing worker. End one server observation in [lifecycle](../go/internal/api/middleware.go) after `finish` resolves the final status, including 304. Preserve the 2 s deadline. Late writes cannot revise it. Retain the terminal outcome; classify a recovered panic separately from its 500 only where recovery is known.
+3. Go alone knows whether history was intentionally unconfigured. Distinguish missing from invalid configuration at startup: both currently leave a nil reader. Time only actual [reads](../go/internal/api/handler.go) within 750 ms. Separate available, reader failure, timeout and cancellation. No database span without a database call.
+
+For a known slug keep the uncached HTTP 200 fallback with `status: unavailable` and `history: null`. Next.js distinguishes a valid unavailable result from no binding, non-success response, unreachable service, invalid content or schema, timeout and observed cancellation. Never infer a database cause. Missing optional history is not an incident. An unknown project still returns 404 without a fetch.
+
+## Signals and privacy
+
+Allow only reviewed service name, environment and application version; fixed operations, normalized templates such as `/api/v1/projects/{slug}/history`, bounded methods, final status, bounded outcomes, timestamps and durations. Private span and log correlation may include trace and span IDs. Deny everything else by default.
+
+- Apply the policy before export, including SDK resources, scope, span names, events, descriptions, exemplars, log bodies and exporter errors. No raw paths, slugs, URLs, queries, headers, bodies, credentials, environment contents, addresses, user agents, referrers, personal or session data, SQL, connection details, provider IDs or arbitrary exceptions. Never label metrics with IDs or user input. Use a fixed unmatched classification, not the path.
+- Preserve local `slog` without export. Correlate reviewed terminal records only. Evaluate one sanitized bridge, never forward all startup logs or duplicate a log stream. Operational telemetry is not consent for analytics or public inspection.
+- Use [HTTP duration histograms](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/) in seconds (`http.server.request.duration`, `http.client.request.duration`). Derive volume, errors and rate limiting from counts and bounded classifications. Count history results separately from actual read durations. Omit unsafe attributes even where that limits semantic convention compliance.
+- Sample all controlled synthetic traces. Decide production head sampling from measured traffic and quota, not visitor input. Go follows the trusted parent. Metrics must not depend on sampled traces. Test [temporality and resets](https://opentelemetry.io/docs/specs/otel/metrics/data-model/) against [Mimir label mapping](https://grafana.com/docs/grafana-cloud/send-data/otlp/otlp-format-considerations/). Concurrent cumulative writers can collide. Do not assume delta support or add instance IDs without review. Reconcile counts and measure bucket and series growth before trusting graphs.
+
+## Failure and delivery
+
+Explicitly initialize server providers only when enabled. Invalid configuration disables export with a fixed diagnostic, never a secret or raw error. Use [OTLP/HTTP protobuf](https://opentelemetry.io/docs/specs/otlp/) over HTTPS, bounded nonblocking queues, batch sizes, export deadlines, retries and shutdown flushes. Drop under pressure. Count failures and drops where observable without recursive logging. Never await remote delivery on the response path.
+
+Test a bounded Next.js [after callback](https://vercel.com/docs/functions/functions-api-reference/vercel-functions-package) within the function duration. It does not retry. [Vercel shutdown guidance](https://vercel.com/docs/functions/functions-api-reference) does not promise Go the Node shutdown hook. Local graceful shutdown is not hosted proof. Batches may be lost before export.
+
+## Verification and rollout
+
+- **Local:** Use synthetic fixtures, in-memory exporters and a loopback OTLP receiver. Compare responses with export off, enabled, misconfigured, stalled, unavailable and saturated. Check GET, HEAD, 304, unknown route and project, unsupported method, rate limit, panic, cancellation, deadline, late completion, shutdown and all history outcomes. Assert one terminal observation, correct parentage, no forged context and no sensitive canaries in decoded payloads. Run Go tests with `-race` for concurrency.
+- **Baseline:** Compare equivalent disabled, enabled and failing runs. Use Go benchmarks with allocation reporting. Record median and tail latency, startup, memory, binary size, delivery, drops and series counts. Separate local measurements from hosted ones.
+- **Hosted, approval required:** Start in protected preview with isolated credentials and synthetic requests. Reconcile expected, exported and received signals for a single request without follow-up, sparse traffic, concurrency, cold and warm runs, idle suspension, shutdown where observable, outage and recovery. Record gaps, duplicates and uncertainty. Verify no duplicate fetch spans and no public data leaks. Do not infer reliable delivery from one waterfall.
+- **Rollout:** Obtain separate production approval. Recheck tracing configuration, deployment protection and the [promotion checklist](launch.md#repeatable-promotion). If privacy, latency or availability regresses, disable export via approved configuration and redeploy or request rollback to the known-good revision. Recheck unchanged responses and stopped ingestion. Revoke unused credentials.
+
+## Cost and access
+
+Target $0 additional spend. [Published Grafana Free limits](https://grafana.com/pricing/) as of 2026-12-19: 10,000 active metric series, 50 GB each for logs and traces per month, 14 days of retention. These are not verified account entitlements. Measure ingestion bytes, series churn and function overhead. Recheck plan limits before activation. No automatic paid upgrade.
+
+Approve [region](https://grafana.com/docs/grafana-cloud/platform/security-and-account-management/account-management/regional-availability/), retention and [processing terms](https://grafana.com/legal/list-of-subprocessors/) first. Changing region requires a new stack. Restrict reads to the owner. Use stack-scoped write-only credentials for required signals, separate from management access. No anonymous sharing, public backend URLs or raw telemetry in evidence.
+
+## Acceptance
+
+- **Instrumentation, 55% to 62%:** Require local behavior, privacy and failure checks plus approved hosted cross-service evidence, correlated sanitized logs, reconciled metrics, measured overhead and documented delivery loss accepted by the owner. Publish only reviewed synthetic findings. Local tests alone do not count.
+- **Private dashboards and alerts, 62% to 68%:** Verify private access, platform volume and latency, dependency outcomes and trace correlation, ingestion freshness, sampling, drops where measurable and quota usage. Version sanitized dashboards and alert definitions. Test firing, recovery and no-data behavior with synthetic scenarios. Idle API traffic says nothing about site uptime. No SLOs without baselines or external notifications without approval.
