@@ -59,6 +59,8 @@ Consented events / voluntary introductions -> private Supabase schema + outbox
 
 Do not fabricate live data. A proposed GitHub Actions schedule would run the Go worker; keep monitoring out of request handlers. Hosting evaluation should compare same-origin routing, Go support, cold starts, execution limits, connection budgets, and quotas before choosing a host or database. Static delivery plus serverless avoids operating a persistent service, but accepts cold starts and scheduler jitter. Services in the proposal are candidates, not requirements; no provider or spend is approved.
 
+[ADR 001](docs/decisions/001-production-hosting.md) proposes hosting the Next.js site first, with history disabled. The [hosting assessment](docs/hosting.md) separates that proposal from the implemented loopback contract and lists the checks required before public launch.
+
 The [local history Compose setup](docs/postgres.md) runs only PostgreSQL. A later observability stack may add Grafana, OpenTelemetry Collector, Tempo, Loki, and Prometheus for PromQL parity (not local Mimir). Version dashboards and alerts alongside their queries; add Terraform or Grafana Alloy only if provisioning or collection needs justify them.
 
 ### Implemented local API
