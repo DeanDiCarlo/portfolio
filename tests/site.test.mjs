@@ -12,6 +12,16 @@ test("accepts and normalizes a canonical custom origin", () => {
   assert.equal(siteOrigin("https://portfolio.example", undefined), "https://portfolio.example");
 });
 
+test("only the approved Vercel hostname can advertise production pages", () => {
+  const approved = "https://deandicarlo.vercel.app";
+  assert.equal(siteOrigin(approved, "production"), approved);
+  assert.equal(siteOrigin(`${approved}/`, undefined), approved);
+  for (const env of ["preview", "development"]) assert.equal(siteOrigin(approved, env), null);
+  for (const value of ["https://portfolio-pink-seven-28.vercel.app", "https://deandicarlo-git-main.vercel.app", "https://pr.deandicarlo.vercel.app", `${approved}/about`]) {
+    assert.throws(() => siteOrigin(value, "production"), /SITE_ORIGIN/);
+  }
+});
+
 test("preview and development remain noindex even with an origin", () => {
   assert.equal(siteOrigin("https://portfolio.example", "preview"), null);
   assert.equal(siteOrigin("https://portfolio.example", "development"), null);

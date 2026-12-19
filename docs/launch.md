@@ -1,6 +1,39 @@
 # Production readiness and launch checklist
 
-**Not deployed.** [ADR 001](decisions/001-production-hosting.md) selects Vercel Services for local verification. Hobby is the first candidate for a separate hosting approval. Neither merging source nor passing a local build approves a provider, spend, a domain, a preview or a launch. Keep Portfolio at 48% until an approved public URL has been verified.
+## Production verification
+
+On 2026-12-19, the [initial production address](https://portfolio-pink-seven-28.vercel.app) served [revision e65b870](https://github.com/DeanDiCarlo/portfolio/commit/e65b870721cab2f94a671bfa04ba8aa19278e675) after [main CI](https://github.com/DeanDiCarlo/portfolio/actions/runs/50523592532) passed. The first deployment used Node.js 26. We staged the same source on Node.js 24 with Go 1.25, verified that anonymous requests to the staged URL required sign-in, then manually promoted it. The production hostname resolved to the promoted build. Vercel listed the previous build as a rollback candidate. We did not execute a rollback.
+
+The [public portfolio](https://deandicarlo.vercel.app) now uses a shorter production address for the same revision. All seven pages and the PDF returned 200 there. An unknown project and the private Go health route returned 404. HTTP redirected to HTTPS with the path and query intact. The original address redirects to the approved hostname with HTTP 308, preserving paths and queries. The lab results below used the original address.
+
+- All 11 Chromium regression tests passed against the public URL. Seven pages returned 200. Archive and unknown routes returned 404. Evidence links worked without JavaScript. The PDF matched the reviewed bytes and opened in Chromium's viewer. HTTP redirected to HTTPS with the path and query intact.
+- The public `/api/v1/health` returned 404. A direct same-origin history request returned 200 with `no-store`, `unavailable` and null history. A matching request on the promoted Go service confirmed the binding, not just the fallback. Page loads made no history requests.
+- Home and Observatory passed narrow keyboard and overflow checks in Chromium, Firefox and WebKit. Milestone disclosure and combined log filters worked in all three. Chromium showed no horizontal overflow at 320, 390, 640, 768, 1024 or 1440 CSS pixels. No third-party requests, cookies or browser storage writes were observed in the sampled fresh contexts. This does not rule out provider operational logs.
+
+### Hosted lab results
+
+We repeated the local baseline protocol below on the public Node.js 24 deployment: 48 fresh Chromium 160 contexts, eight routes including the 404, three runs per viewport. These are synthetic observations, not real-user data or an origin cold-start benchmark.
+
+| Page | 390 x 844 median LCP (ms) | 1440 x 900 median LCP (ms) | Encoded HTML bytes |
+| --- | ---: | ---: | ---: |
+| Home | 224 | 236 | 80805 |
+| About | 200 | 252 | 5101 |
+| Observatory | 216 | 244 | 14106 |
+| FinSight | 172 | 176 | 6778 |
+| RedBrick | 184 | 176 | 6551 |
+| TEACh | 180 | 240 | 6763 |
+| Schneider Electric | 204 | 196 | 6651 |
+| Missing page | 176 | 188 | 3178 |
+
+Median TTFB ranged from 59 to 66 ms. Two warm Home reloads took 16 and 22 ms to first byte. Navigation used Brotli with HIT or PRERENDER cache responses. Home loaded 157027 encoded bytes of JavaScript, 99460 of fonts and 65381 of images. The largest early layout-shift sum was 0.084 on mobile RedBrick, compared with 0.029 locally. This is not full-session CLS.
+
+### Remaining acceptance
+
+Revision `e65b870` was built without `SITE_ORIGIN` and remains noindex until a compatible build is promoted. Set `SITE_ORIGIN=https://deandicarlo.vercel.app` in Production only. Older revisions reject that origin on rebuild; use the existing rollback artifact rather than rebuilding an older revision with the new setting. After promotion, verify seven canonical, indexable pages, the exact sitemap and robots announcement, Open Graph and Twitter URLs, and noindex on the resume, API and missing pages. Keep previews protected and noindex. The owner confirmed the site worked on a phone. Screen-reader verification remains open. Keep Portfolio at 48% until acceptance is complete.
+
+### Repeatable promotion
+
+Use a clean checkout of the approved revision. A CLI dry run included ignored local environment files before the upload safeguard was added. No such files were uploaded. Check `vercel deploy --dry` against tracked files before any approved CLI upload; `.vercelignore` is defense in depth. Keep automatic promotion off. Verify the staged revision, runtime and authentication before approving promotion, then repeat the public checks. Follow the [rollback procedure](hosting.md#launch-gates) if a gate fails.
 
 ## Verify locally
 
@@ -21,6 +54,15 @@ git diff --check
 ```
 
 The reserved example origin exercises [CI](../.github/workflows/ci.yml) metadata only. Browser tests navigate to loopback. Never deploy the fixture build. Rebuild when changing modes. Keep the same settings at build and start.
+
+Check the approved origin on loopback in both production and preview modes. Do not submit anything for indexing from these checks.
+
+```sh
+SITE_ORIGIN=https://deandicarlo.vercel.app VERCEL_ENV=production npm run build
+SITE_ORIGIN=https://deandicarlo.vercel.app VERCEL_ENV=production npm run test:browser
+SITE_ORIGIN=https://deandicarlo.vercel.app VERCEL_ENV=preview npm run build
+SITE_ORIGIN=https://deandicarlo.vercel.app VERCEL_ENV=preview npm run test:browser
+```
 
 | Mode | Expected result |
 | --- | --- |
@@ -59,7 +101,7 @@ Stop if the CLI requires login or linking. On loopback, expect 200 for `/observa
 
 The largest observed sum of layout shifts without recent input in that window was 0.029 (rounded). This is not a full-session CLS measurement. The 404 uses an external SVG because the framework includes recovery markup on normal pages. Home retains its inline wave. Repeat checks over a real network after approval.
 
-## Owner gates before publication
+## Owner checklist for future releases
 
 - [ ] Confirm the exact source revision, public routes, contact choices and outbound links. Verify LinkedIn in a regular browser. Recheck the PDF itself, including visible contact details, embedded links, project claims and employer disclosures. Approve or replace it before any hosted preview.
 - [ ] Confirm photo permissions and illustration provenance. Review the study versus mock scoring, staging versus client acceptance, synthetic demo versus real integrations, and proposed versus delivered capstone work. Keep archived claims within reviewed evidence.

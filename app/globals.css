@@ -48,11 +48,10 @@ main:focus { outline: none; }
 .hero h1 span, .reading-header h1 span { color: var(--accent); }
 .hero-thesis { max-width: 36ch; font: 520 clamp(1.35rem, 2.5vw, 1.625rem)/1.27 var(--serif); letter-spacing: -.025em; text-wrap: balance; }
 .hero-copy { max-width: 46ch; margin-top: 14px; color: var(--muted); font-size: 1rem; line-height: 1.65; }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 22px; }
 .work-jump { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding-inline: 14px; border-radius: 2px; background: var(--ink); color: var(--paper); font-size: .85rem; font-weight: 600; }
 .work-jump svg { color: #f2be99; }
 .work-jump:hover { background: var(--accent); }
-.contact-links { display: flex; flex-wrap: wrap; gap: 2px 18px; max-width: 100%; margin: 0; }
+.contact-links { display: flex; flex-wrap: wrap; gap: 2px 18px; max-width: 100%; margin: 22px 0 0; }
 .contact-links a { gap: 7px; min-height: 44px; font-size: .8rem; font-weight: 580; }
 .portrait-plate { position: relative; isolation: isolate; width: 100%; max-width: 470px; justify-self: center; aspect-ratio: 1.35; }
 .portrait-plate::before {
@@ -483,8 +482,7 @@ details[open] > summary > .scope-toggle::after { display: none; }
   .hero { grid-template-columns: 1fr; gap: 10px; min-height: auto; padding: 34px 0 25px; }
   .hero h1 { font-size: clamp(2.7rem, 13.65vw, 5.25rem); margin-block: 13px 15px; }
   .hero-copy { font-size: .96rem; line-height: 1.62; }
-  .hero-actions { margin-top: 16px; }
-  .contact-links { gap: 2px 16px; }
+  .contact-links { gap: 2px 16px; margin-top: 16px; }
   .portrait-plate { max-width: 448px; }
   .section-heading { gap: 9px; padding-bottom: 11px; }
   .section-index { font-size: .62rem; letter-spacing: .06em; }

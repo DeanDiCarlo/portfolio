@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, Github, Linkedin, Mail } from "lucide-react";
+import { ArrowUpRight, Github, Linkedin, Mail } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArchiveLinks } from "@/components/ArchiveLinks";
@@ -35,14 +35,11 @@ export default function HomePage() {
           <h1 id="home-title">Dean DiCarlo<span>.</span></h1>
           <p className="hero-thesis">I build AI workflows and test them against simpler alternatives.</p>
           <p className="hero-copy">I’m a platform engineering intern at Future Secure AI and a computer science senior at Miami University.</p>
-          <div className="hero-actions">
-            <a className="work-jump" href="#work">Selected work <ArrowDown size={16} aria-hidden="true" /></a>
-            <ul className="contact-links">
-              {contacts.map(({ label, href, Icon }) => (
-                <li key={label}><a href={href}><Icon size={16} strokeWidth={1.65} aria-hidden="true" />{label}</a></li>
-              ))}
-            </ul>
-          </div>
+          <ul className="contact-links">
+            {contacts.map(({ label, href, Icon }) => (
+              <li key={label}><a href={href}><Icon size={16} strokeWidth={1.65} aria-hidden="true" />{label}</a></li>
+            ))}
+          </ul>
         </div>
         <figure className="portrait-plate">
           <Image className="coast-lines" src="/portrait-coast.svg" width={540} height={400} alt="" unoptimized />

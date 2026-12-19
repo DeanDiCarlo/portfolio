@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Use deandicarlo.vercel.app for the public portfolio and keep only GitHub, LinkedIn and email in the homepage contact row.
+- Deploy the portfolio on Vercel with a private Go service, verify the Node.js 24 promotion and exclude local environment files from CLI uploads.
+- Allow the approved production hostname for canonical links, social cards and the seven-page sitemap. Keep previews, the resume and API responses noindex.
 - Clarify the Future Secure AI proof of concept and Schneider Electric proposal. Document Muto's first-month signups, the decision to move on and Halocline's second-place pitch.
 - Add opt-in canonical URLs, a sitemap and social previews, browser policy headers, an illustrated 404 page and production browser checks. This does not deploy the site.
 - Connect illustrated Home entries to case-study evidence, add article indexes and decision notes, and move project scope after the narrative.
