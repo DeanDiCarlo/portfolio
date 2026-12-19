@@ -82,7 +82,7 @@ The [headers](../next.config.ts) limit framing, base URLs, object embedding, for
 
 ## Verify local Vercel Services
 
-Use Node 24 and Go 1.25 at the repository root. Leave both manual history variables and `SITE_ORIGIN` unset to keep history controls off and the site noindex. Do not set `OBSERVATORY_API_URL` yourself; Services supplies it. The beta Go build needs access to the repository root for the sibling `generated/` module.
+Use Node 24 and Go 1.27.5 at the repository root. Leave both manual history variables and `SITE_ORIGIN` unset to keep history controls off and the site noindex. Do not set `OBSERVATORY_API_URL` yourself; Services supplies it. The beta Go build needs access to the repository root for the sibling `generated/` module.
 
 ```sh
 VERCEL_TELEMETRY_DISABLED=1 NEXT_TELEMETRY_DISABLED=1 npx --yes vercel@latest dev --local --listen 127.0.0.1:3319

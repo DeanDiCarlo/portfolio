@@ -8,7 +8,7 @@ As a former HB Oiler and Miami RedHawk, I could nod to both in a future educatio
 
 Phase 2 added Portfolio as the seventh Observatory entry. It links to the [public GitHub repository](https://github.com/DeanDiCarlo/portfolio) and its [source releases](https://github.com/DeanDiCarlo/portfolio/releases), not a new case-study route or a featured home project. GitHub source publication and verified public deployment are separate milestones.
 
-The Observatory was included in [v1.1.0](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0) on 2026-12-17 UTC, before [production verification](launch.md#production-verification). The page reads a [tracked snapshot](../generated/observatory.json) generated from curated notes and scope evidence with `npm run observatory` (Go 1.25 on `PATH`). Static reading does not depend on Go or a database, and there is no live monitoring. See [system design](../SYSTEM_DESIGN.md) for rules and acceptance criteria. Archive site links are optional and stay in reviewed MDX, outside the snapshot.
+The Observatory was included in [v1.1.0](https://github.com/DeanDiCarlo/portfolio/releases/tag/v1.1.0) on 2026-12-17 UTC, before [production verification](launch.md#production-verification). The page reads a [tracked snapshot](../generated/observatory.json) generated from curated notes and scope evidence with `npm run observatory` (Go 1.27.5 on `PATH`). Static reading does not depend on Go or a database, and there is no live monitoring. See [system design](../SYSTEM_DESIGN.md) for rules and acceptance criteria. Archive site links are optional and stay in reviewed MDX, outside the snapshot.
 
 No photos or third-party assets were used for this concept. For future photos, use my own images or get permission or a compatible license for public web use. Keep the source, creator, license or permission, and required credit with each asset before publication.
 
@@ -28,7 +28,7 @@ Halocline is frozen at 65% based on its documented explorer and synthetic benchm
 
 All five [Phase 3 steps](phase-3.md) are merged. PR #8 (`9abdebf`) added the [local PostgreSQL history](postgres.md) backend. After PR #10 (`bab05bb`) refined cancellation and logging, PR #9 (`c9de3aa`) completed the Observatory integration; [main CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50125035868). History is off by default, makes no network request at build or page load, and never replaces the snapshot. The optional preview uses loopback, and with no JavaScript the default snapshot remains readable.
 
-For a local preview, run these commands with Go 1.25 on `PATH`:
+For a local preview, run these commands with Go 1.27.5 on `PATH`:
 
 ```sh
 sh scripts/postgres.sh up
