@@ -136,6 +136,8 @@ func TestConditionalRequests(t *testing.T) {
 
 type requestLog struct {
 	RequestID string  `json:"request_id"`
+	TraceID   string  `json:"trace_id"`
+	SpanID    string  `json:"span_id"`
 	Method    string  `json:"method"`
 	Route     string  `json:"route"`
 	Status    int     `json:"status"`
@@ -306,12 +308,17 @@ func TestInterruptedRequestsDiscardLateWrites(t *testing.T) {
 				t.Fatalf("log leaked request data: %s", &logs)
 			}
 			dec := json.NewDecoder(&logs)
-			if entry := readLog(t, dec); entry.Status != w.Code || entry.Outcome != outcome ||
+			entry := readLog(t, dec)
+			if entry.Status != w.Code || entry.Outcome != outcome ||
 				entry.RequestID != id || entry.Route != "/blocked/{slug}" || entry.Method != "GET" {
 				t.Fatalf("log=%+v", entry)
 			}
 			assertEndOfLog(t, dec)
-			f.assertHTTP(t, httpObservation{"GET /blocked/{slug}", "GET", "/blocked/{slug}", outcome, 503}, "")
+			server, _ := f.assertHTTP(t, httpObservation{"GET /blocked/{slug}", "GET", "/blocked/{slug}", outcome, 503}, "")
+			sc := server.SpanContext()
+			if entry.TraceID != sc.TraceID().String() || entry.SpanID != sc.SpanID().String() {
+				t.Fatal("terminal log did not correlate with the server span")
+			}
 		})
 	}
 }

@@ -142,11 +142,23 @@ func lifecycle(next *http.ServeMux, logger *slog.Logger, timeout time.Duration, 
 			}
 		}
 		end := time.Now()
+		attrs := make([]slog.Attr, 0, 8)
+		attrs = append(attrs,
+			slog.String("request_id", id),
+			slog.String("method", method),
+			slog.String("route", route),
+			slog.Int("status", status),
+			slog.Float64("duration_ms", float64(end.Sub(start))/float64(time.Millisecond)),
+			slog.String("outcome", outcome),
+		)
 		if signals != nil {
+			// A no-op tracer can preserve an inherited sampled ID without recording a server span.
+			if sc := span.SpanContext(); span.IsRecording() && sc.IsValid() && sc.IsSampled() {
+				attrs = append(attrs, slog.String("trace_id", sc.TraceID().String()), slog.String("span_id", sc.SpanID().String()))
+			}
 			signals.finishHTTP(ctx, span, method, route, status, outcome, p.recovered, start, end)
 		}
-		logger.InfoContext(ctx, "http request", "request_id", id, "method", method, "route", route,
-			"status", status, "duration_ms", float64(end.Sub(start))/float64(time.Millisecond), "outcome", outcome)
+		logger.LogAttrs(ctx, slog.LevelInfo, "http request", attrs...)
 	})
 }
 
