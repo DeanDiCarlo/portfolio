@@ -12,6 +12,12 @@ The Observatory was included in [v1.1.0](https://github.com/DeanDiCarlo/portfoli
 
 No photos or third-party assets were used for this concept. For future photos, use my own images or get permission or a compatible license for public web use. Keep the source, creator, license or permission, and required credit with each asset before publication.
 
+## Reading the Observatory
+
+The count ribbon summarizes the project index. The index groups open scopes, completed scopes, and frozen work while keeping the authored order within each group. Expand a row to see its scope version, supporting evidence, next milestone, and any blocker. The weighted strip uses the same weights as the milestone list; it is omitted if the scope is unscored. You can leave multiple rows open, and links in the engineering log jump back to the relevant project row.
+
+The engineering log contains curated notes, not live activity. It groups notes by UTC month and keeps their snapshot order. Project and category filters work together with JavaScript enabled. Without JavaScript, all notes are shown and the inactive filters are hidden. The project disclosures and the methodology questions still work.
+
 ## Scope estimates
 
 Only FinSight was scored in the v1.1.0 release. The Phase 3 closeout keeps its v1 estimate at 100% and moves the other six entries to v2. Each reviewed scope uses integer milestone weights totaling 100; only completed milestones with public evidence add to the estimate. RedBrick is at 90% with staging evidence, TEACh at 55% with a synthetic offline MVP, and Schneider Electric at 15% with a capstone proposal in discovery. None of these estimates implies acceptance, production deployment, uptime, or adoption.
@@ -45,4 +51,4 @@ OBSERVATORY_API_PORT=8081 npm start -- -H 127.0.0.1 -p 3002
 
 Use a decimal port that Node Fetch allows, such as `8081`. If the configured port is invalid or blocked by Fetch, the build warns and the Observatory shows the snapshot without import history controls.
 
-Open **Import history** on an Observatory project row. It loads the project's recent imports over the same origin, without external services. An empty list means the database had no imports for that project; an unavailable result means it could not be read or validated. Each row shows its UTC import time, not commit time, plus the short source revision. The latest import may differ from the snapshot above, and equal values do not prove both came from the same commit. Older valid imports remain visible, and scope version describes project scope, not the API version.
+Expand an Observatory project row, then open **Import history** to load its recent imports over the same origin, without external services. Opening only the project row does not request history. An empty list means the database had no imports for that project; an unavailable result means it could not be read or validated. Each row shows its UTC import time, not commit time or the date of a curated note, plus the short source revision. The latest import may differ from the snapshot above, and equal values do not prove both came from the same commit. Older valid imports remain visible, and scope version describes project scope, not the API version.

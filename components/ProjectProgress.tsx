@@ -8,6 +8,21 @@ const statuses = {
   blocked: "Blocked",
 };
 
+export function MilestoneList({ project }: { project: ObservatoryProject }) {
+  if (!project.progress) return null;
+  return (
+    <ul className="milestone-list">
+      {project.progress.milestones.map((milestone, index) => (
+        <li key={`${index}-${milestone.name}`}>
+          <span className="label">{project.frozen && milestone.status === "pending" ? "Unfinished" : statuses[milestone.status]}{milestone.weight !== undefined && ` / ${milestone.weight}% weight`}</span>
+          <strong>{milestone.name}</strong>
+          {milestone.evidence && <p>{milestone.evidence}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ProjectProgress({ project, children }: { project: ObservatoryProject; children?: ReactNode }) {
   const { blocker, completion, frozen, nextMilestone, progress, title } = project;
   return (
@@ -28,15 +43,7 @@ export function ProjectProgress({ project, children }: { project: ObservatoryPro
           <p>{progress.scope}{progress.reason ? ` (${progress.reason})` : ""}</p>
           {frozen && <p>This is historical scope, not an active roadmap.</p>}
           {blocker && <p><strong>Blocker:</strong> {blocker}</p>}
-          <ul className="milestone-list">
-            {progress.milestones.map((milestone, index) => (
-              <li key={`${index}-${milestone.name}`}>
-                <span className="label">{frozen && milestone.status === "pending" ? "Unfinished" : statuses[milestone.status]}{milestone.weight !== undefined && ` / ${milestone.weight}% weight`}</span>
-                <strong>{milestone.name}</strong>
-                {milestone.evidence && <p>{milestone.evidence}</p>}
-              </li>
-            ))}
-          </ul>
+          <MilestoneList project={project} />
         </details>
       )}
       {children}

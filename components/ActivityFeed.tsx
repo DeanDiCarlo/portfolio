@@ -6,7 +6,10 @@ import type { ObservatoryNote } from "@/lib/observatory";
 type ProjectLabel = { slug: string; title: string };
 
 const dateLabel = new Intl.DateTimeFormat("en-US", {
-  day: "numeric", month: "short", year: "numeric", timeZone: "UTC",
+  day: "numeric", month: "short", timeZone: "UTC",
+});
+const monthLabel = new Intl.DateTimeFormat("en-US", {
+  month: "long", year: "numeric", timeZone: "UTC",
 });
 
 export function ActivityFeed({ notes, projects }: { notes: ObservatoryNote[]; projects: ProjectLabel[] }) {
@@ -16,9 +19,17 @@ export function ActivityFeed({ notes, projects }: { notes: ObservatoryNote[]; pr
   const usedProjects = new Set(notes.map(({ slug }) => slug));
   const categories = [...new Set(notes.map((note) => note.category))].sort();
   const matches = notes.filter((note) => (!project || note.slug === project) && (!category || note.category === category));
+  const months = new Map<string, ObservatoryNote[]>();
+  for (const note of matches) {
+    const key = note.date.slice(0, 7);
+    const entries = months.get(key);
+    if (entries) entries.push(note);
+    else months.set(key, [note]);
+  }
 
   return (
     <>
+      <noscript><style>{".log-filters { display: none; }"}</style></noscript>
       <div className="log-filters">
         <div>
           <label className="label" htmlFor="log-project">Project</label>
@@ -39,20 +50,23 @@ export function ActivityFeed({ notes, projects }: { notes: ObservatoryNote[]; pr
         <button type="button" onClick={() => { setProject(""); setCategory(""); }}>Reset filters</button>
       </div>
       <p className="label feed-count" role="status">{matches.length} {matches.length === 1 ? "note" : "notes"}</p>
-      {matches.length ? (
-        <ol className="engineering-notes">
-          {matches.map(({ slug, date, category, title, detail }) => (
-            <li key={`${slug}/${date}/${title}`}>
-              <time className="label" dateTime={date}>{dateLabel.format(new Date(date))}</time>
-              <div>
-                <p className="label">{labels.get(slug)} / {category}</p>
-                <h3>{title}</h3>
-                <p>{detail}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      ) : <p className="feed-empty">No notes match these filters.</p>}
+      {matches.length ? [...months].map(([month, entries]) => (
+        <section className="log-month" key={month} aria-labelledby={`log-${month}`}>
+          <h3 id={`log-${month}`}><time dateTime={month}>{monthLabel.format(new Date(`${month}-01`))}</time></h3>
+          <ol className="engineering-notes" role="list">
+            {entries.map(({ slug, date, category, title, detail }) => (
+              <li key={`${slug}/${date}/${title}`}>
+                <time className="label" dateTime={date}>{dateLabel.format(new Date(date))}</time>
+                <div className="log-entry">
+                  <p className="label"><a href={`#scope-${slug}`}>{labels.get(slug)}</a> / {category}</p>
+                  <h4>{title}</h4>
+                  <p>{detail}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )) : <p className="feed-empty">No notes match these filters.</p>}
     </>
   );
 }
