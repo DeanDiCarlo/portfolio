@@ -1,10 +1,10 @@
 # Production readiness and launch checklist
 
-**Not deployed.** Vercel Hobby is the first candidate. [ADR 001](decisions/001-production-hosting.md) is still a proposal. Neither merging source nor passing a local build approves a provider, spend, a domain, a preview or a launch. Keep Portfolio at 48% until an approved public URL has been verified.
+**Not deployed.** [ADR 001](decisions/001-production-hosting.md) selects Vercel Services for local verification. Hobby is the first candidate for a separate hosting approval. Neither merging source nor passing a local build approves a provider, spend, a domain, a preview or a launch. Keep Portfolio at 48% until an approved public URL has been verified.
 
 ## Verify locally
 
-Use Node 24 from the repository root. Use a clean environment with `SITE_ORIGIN`, `VERCEL_ENV` and `OBSERVATORY_API_PORT` unset. See [browser prerequisites](../README.md#production-checks) for Linux dependencies.
+Use Node 24 from the repository root. Use a clean environment with `SITE_ORIGIN`, `VERCEL_ENV`, `OBSERVATORY_API_PORT`, `OBSERVATORY_HISTORY_URL` and `OBSERVATORY_API_URL` unset. See [browser prerequisites](../README.md#production-checks) for Linux dependencies.
 
 ```sh
 npm ci
@@ -31,6 +31,16 @@ The reserved example origin exercises [CI](../.github/workflows/ci.yml) metadata
 Set `SITE_ORIGIN` in production only after approval. Do not derive it from a request, branch alias or generated deployment hostname. An unset `VERCEL_ENV` does not disable an explicit origin. Confirm preview isolation before any upload. Indexing directives are not authentication. Anyone with the PDF URL can read it.
 
 The [headers](../next.config.ts) limit framing, base URLs, object embedding, form submission, referrer detail and unused device permissions. The PDF omits the object restriction for native viewers. This is not a script allowlist. Verify effective headers after any provider overrides. The [social card](../public/notebook.png) is a 1200 x 630 PNG using local fonts and the existing [Observatory illustration](../public/observatory-mark.svg). Check the image crop, per-page title and description, and [browser icon](../app/icon.svg) on the approved host.
+
+## Verify local Vercel Services
+
+Use Node 24 and Go 1.25 at the repository root. Leave both manual history variables and `SITE_ORIGIN` unset to keep history controls off and the site noindex. Do not set `OBSERVATORY_API_URL` yourself; Services supplies it. The beta Go build needs access to the repository root for the sibling `generated/` module.
+
+```sh
+VERCEL_TELEMETRY_DISABLED=1 NEXT_TELEMETRY_DISABLED=1 npx --yes vercel@latest dev --local --listen 127.0.0.1:3319
+```
+
+Stop if the CLI requires login or linking. On loopback, expect 200 for `/observatory` with no history controls, 200 with `status: "unavailable"` for `/api/observatory/finsight/history`, and 404 for `/api/v1/health`. Confirm the adapter call appears in the Go request log; the fallback alone does not prove the binding works. The 404 checks gateway routing only. Confirm the Go child listens on 127.0.0.1 at its assigned port using its startup log and the local socket table. Stop the local server when done. This does not verify hosted routing, authorize a deploy, or enable a hosted database.
 
 ## Local baseline
 

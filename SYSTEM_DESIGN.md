@@ -41,11 +41,12 @@ Only reviewed scopes have weights: positive integers totaling 100 per version. E
 ```text
 Trusted local MDX -> Next/Zod validates -> public JSON manifest
   -> offline Go CLI -> versioned snapshot -> static portfolio + Project Observatory
-                                          -> local read-only Go API
+                                          -> embedded in the read-only Go API
 Opt-in local history -> same-origin Next adapter -> loopback Go API -> local PostgreSQL
+Vercel Services -> Next adapter -> private Go API (request-time binding, no hosted history)
 ```
 
-The default site is snapshot-only. The optional local history UI leaves that snapshot in place when the API is unreachable. No hosted API, monitoring, telemetry, or private collection is enabled.
+Static reading uses the tracked snapshot without an API call. The optional local history UI leaves that snapshot in place when the API is unreachable. No hosted API, monitoring, telemetry, or private collection is enabled.
 
 Future components, subject to separate approval:
 
@@ -61,7 +62,7 @@ Consented events / voluntary introductions -> private Supabase schema + outbox
 
 Do not fabricate live data. A proposed GitHub Actions schedule would run the Go worker; keep monitoring out of request handlers. Hosting evaluation should compare same-origin routing, Go support, cold starts, execution limits, connection budgets, and quotas before choosing a host or database. Static delivery plus serverless avoids operating a persistent service, but accepts cold starts and scheduler jitter. Services in the proposal are candidates, not requirements; no provider or spend is approved.
 
-[ADR 001](docs/decisions/001-production-hosting.md) proposes hosting the Next.js site first, with history disabled. The [hosting assessment](docs/hosting.md) separates that proposal from the implemented loopback contract and lists the checks required before public launch.
+[ADR 001](docs/decisions/001-production-hosting.md) selects a local Vercel Services architecture. Only Next.js receives public routes. Its dynamic history adapter can call the private Go API through `OBSERVATORY_API_URL` at request time. The Go build embeds the same tracked snapshot through a local module in `generated/`. No hosted database or history controls at launch; provider approval and hosted validation are pending. See the [hosting assessment](docs/hosting.md) for build boundaries and approval gates.
 
 The [local history Compose setup](docs/postgres.md) runs only PostgreSQL. A later observability stack may add Grafana, OpenTelemetry Collector, Tempo, Loki, and Prometheus for PromQL parity (not local Mimir). Version dashboards and alerts alongside their queries; add Terraform or Grafana Alloy only if provisioning or collection needs justify them.
 
@@ -89,7 +90,7 @@ An offline importer validates the committed public snapshot and appends one narr
 
 The API's optional bounded `pgx` pool is lazy and only the history route uses it. A known slug gets `available` with a list (possibly empty) on success, or `unavailable` with `null` if the reader is unconfigured, fails, or exceeds the 750 ms read budget. Snapshot-backed routes and readiness do not depend on PostgreSQL.
 
-Step 5 adds [opt-in import history](docs/observatory.md#optional-import-history) to the Observatory only. `OBSERVATORY_API_PORT` enables the control; production preview needs the same setting at build and startup. An opened panel requests a same-origin Next route that validates the project slug and parsed history before returning it. The adapter calls only the fixed loopback history endpoint, with no redirects, client credentials, or shared caching. Builds and initial page loads make no history requests. The UI labels rows with import time and source revision and notes when the latest projection differs from the snapshot. A match does not prove source sync, and scope version is not API version. No hosted database, external service, live monitoring, telemetry, or private data is in scope.
+Step 5 adds [opt-in import history](docs/observatory.md#optional-import-history) to the Observatory only. `OBSERVATORY_API_PORT` enables the local control; a standalone production preview needs the same setting at build and startup. An opened panel requests a same-origin Next route that validates the project slug and parsed history before returning it. The adapter uses the configured service binding, or the fixed loopback endpoint if there is no binding, with no redirects, client credentials, or shared caching. Builds and initial page loads make no history requests. The UI labels rows with import time and source revision and notes when the latest projection differs from the snapshot. A match does not prove source sync, and scope version is not API version. No hosted database, live monitoring, telemetry, or private data is in scope.
 
 ### Proposed API and telemetry
 

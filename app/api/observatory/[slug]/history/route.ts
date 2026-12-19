@@ -1,5 +1,5 @@
 import { observatory } from "@/lib/observatory";
-import { apiPort, isJSON, parseHistory } from "@/lib/project-history";
+import { historyURL, isJSON, parseHistory } from "@/lib/project-history";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +13,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   }
 
   const fallback = { slug, status: "unavailable", history: null };
-  const port = apiPort(process.env.OBSERVATORY_API_PORT);
-  if (port !== null) {
+  const url = historyURL(project.slug, process.env.OBSERVATORY_API_URL, process.env.OBSERVATORY_API_PORT);
+  if (url) {
     try {
-      const upstream = await fetch(`http://127.0.0.1:${port}/api/v1/projects/${project.slug}/history`, {
+      const upstream = await fetch(url, {
         cache: "no-store",
         redirect: "error",
         headers: { Accept: "application/json" },

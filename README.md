@@ -96,6 +96,6 @@ Use SemVer and record changes in the [changelog](CHANGELOG.md). Create annotated
 
 **Phase 4A:** Home links directly to case-study evidence. The Observatory groups open, completed, and frozen scopes. Four illustrated studies now pair decisions and limitations with an article index and closing scope summary. The visual milestone brings Portfolio to 48% of its reviewed scope. Deployment still requires separate approval.
 
-**Hosting review:** [Compare launch options and verification gates](docs/hosting.md) and review [ADR 001](docs/decisions/001-production-hosting.md). This is a proposal, not a deployment. Portfolio remains at 48% until the approved public URL is verified.
+**Hosting review:** [ADR 001](docs/decisions/001-production-hosting.md) selects a local Vercel Services setup with Next.js as the only routed service and Go behind a private binding. Static reading uses the tracked snapshot without an API call. No hosted database or history controls are planned at launch. [Hosting approval and verification](docs/hosting.md) are pending. Portfolio remains at 48% until the approved public URL is verified.
 
 **Launch readiness:** Vercel Hobby is the first candidate, not an approved deployment. The site defaults to no indexing. A [release checklist](docs/launch.md) records the remaining content, provider and domain approvals. No public URL has been verified.

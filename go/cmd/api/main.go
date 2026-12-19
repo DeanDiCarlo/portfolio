@@ -9,32 +9,45 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
+	"github.com/DeanDiCarlo/portfolio/generated"
 	"github.com/DeanDiCarlo/portfolio/go/internal/api"
 	"github.com/DeanDiCarlo/portfolio/go/internal/history"
+	"github.com/DeanDiCarlo/portfolio/go/internal/observatory"
 )
 
+func defaultAddress() string {
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	return net.JoinHostPort("127.0.0.1", port)
+}
+
+func loadSnapshot(path string) (observatory.Snapshot, error) {
+	if path == "" {
+		return api.LoadSnapshot(strings.NewReader(generated.Snapshot))
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return observatory.Snapshot{}, err
+	}
+	defer file.Close()
+	return api.LoadSnapshot(file)
+}
+
 func main() {
-	addr := flag.String("addr", "127.0.0.1:8080", "HTTP listen address")
-	path := flag.String("snapshot", "../generated/observatory.json", "path to the public snapshot")
+	addr := flag.String("addr", defaultAddress(), "HTTP listen address")
+	path := flag.String("snapshot", "", "override the embedded public snapshot file")
 	flag.Parse()
 
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stderr, nil)))
-	file, err := os.Open(*path)
+	snapshot, err := loadSnapshot(*path)
 	if err != nil {
-		slog.Error("open snapshot", "error", err)
-		os.Exit(1)
-	}
-	snapshot, loadErr := api.LoadSnapshot(file)
-	closeErr := file.Close()
-	if loadErr != nil {
-		slog.Error("load snapshot", "error", loadErr)
-		os.Exit(1)
-	}
-	if closeErr != nil {
-		slog.Error("close snapshot", "error", closeErr)
+		slog.Error("load snapshot", "error", err)
 		os.Exit(1)
 	}
 
