@@ -90,9 +90,10 @@ export default function HomePage() {
             <h3>Future Secure AI</h3>
             <p className="role">Platform Engineer Intern</p>
             <ul>
-              <li>Built a workflow that turned employee walkthroughs into structured use-case charters and business requirements.</li>
-              <li>Built a collaborative editor that let users edit text directly and regenerate selected sections from written feedback.</li>
-              <li>Instrumented workflows with metrics and traces across model and tool calls and workflow activity.</li>
+              <li>Built a workflow with the Claude SDK and Temporal that turned employee walkthrough videos into use-case charters and business requirements.</li>
+              <li>Built a collaborative editor where users could revise text directly or regenerate individual sections from written feedback.</li>
+              <li>Instrumented model calls, tool calls, HTTP requests, and workflow runs with Prometheus metrics and Grafana Tempo traces.</li>
+              <li>Developed a proof of concept that helped shape the technical foundation of a new company initiative.</li>
             </ul>
           </div>
           <div>

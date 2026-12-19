@@ -12,7 +12,7 @@ export const metadata = pageMetadata(
 const lifeNotes = [
   { date: "Home / Huntington Beach", title: "Southern California", detail: "I’m a former Huntington Beach Oiler." },
   { date: "College / Oxford, Ohio", title: "Miami University", detail: "I study computer science and minor in entrepreneurship." },
-  { date: "May 2026", title: "Future Secure AI", detail: "I started working on document workflows and the traces behind them." },
+  { date: "May 2026", title: "Future Secure AI", detail: "I started building tools that turn employee walkthroughs into business requirements." },
   { date: "August 2026", title: "1902 Consulting", detail: "I joined a student consulting team as a technology and strategy consultant." },
   { date: "Expected May 2027", title: "Graduation", detail: "B.S.E. in Computer Science at Miami University." },
 ];
@@ -58,7 +58,7 @@ export default function AboutPage() {
         <h2>How I work</h2>
         <p>I want to know which part of a system earns its complexity. Before I add a model or replace a workflow, I try to identify what the simpler version already does and what would count as an improvement.</p>
         <p>For <Link href="/projects/finsight">FinSight</Link>, my teammate and I compared an LLM reading of SEC filings against a baseline that counted words. After exploring 100 companies, we fixed one comparison and ran it on 425 companies we hadn’t read. The model’s score added no measurable lift. That result mattered more than getting the demo to produce a plausible stock ranking.</p>
-        <p>At Future Secure AI, I work on document workflows and the instrumentation that makes them easier to debug. With 1902 Consulting, I turn stakeholder interviews into recommendations and prototypes, including a local student-support demo for TEACh Cincinnati.</p>
+        <p>At Future Secure AI, I worked on both sides of a document workflow: the editor people used to revise individual sections and the traces I used to follow a request across model and tool calls. With 1902 Consulting, I turn stakeholder interviews into recommendations and prototypes, including a local student-support demo for TEACh Cincinnati.</p>
         <h2>Education</h2>
         <dl className="fact-list">
           <div><dt>Miami University</dt><dd>B.S.E. in Computer Science, minor in Entrepreneurship. Expected May 2027.</dd></div>

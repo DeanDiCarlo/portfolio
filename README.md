@@ -8,8 +8,8 @@ A portfolio for hiring teams evaluating AI engineering and deployment work. The 
 | RedBrick | In Staging | Leasing site replacement, WordPress continuity, and migration checks |
 | TEACh | Local MVP | Offline student-support demo with synthetic records and citations |
 | Schneider Electric | Discovery | Capstone proposal and open evaluation questions |
-| Halocline | Archived | Short summary of a coastal saltwater intrusion explorer |
-| Muto | Discontinued | Short summary of built course-to-lab functionality |
+| Halocline | Archived | Coastal saltwater intrusion explorer, synthetic benchmarks and second-place pitch |
+| Muto | Discontinued | Course-to-lab workflow and first-month signups |
 
 Future Secure AI belongs in Experience, not in the case-study index. See [system design and roadmap](SYSTEM_DESIGN.md) and [contributor instructions](AGENTS.md).
 
