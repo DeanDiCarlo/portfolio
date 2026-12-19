@@ -79,7 +79,7 @@ func lifecycle(next *http.ServeMux, logger *slog.Logger, timeout time.Duration, 
 		defer cancel()
 		var span trace.Span
 		if signals != nil {
-			ctx, span = signals.tracer.Start(ctx, "HTTP", trace.WithNewRoot(), trace.WithSpanKind(trace.SpanKindServer), trace.WithTimestamp(start))
+			ctx, span = signals.startHTTP(ctx, r, next, start)
 		}
 
 		pathOK := canonicalPath(r)

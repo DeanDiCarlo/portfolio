@@ -6,11 +6,11 @@ Implementation plan for [ADR 002](decisions/002-observability-architecture.md), 
 
 Run `go -C go test -race ./internal/telemetry` with a C compiler. Only synthetic tests supply an in-process exporter. The API and snapshot CLI do not initialize the SDK. No endpoint, credentials or network receiver are needed. A nil exporter disables tracing. With an exporter, ambient `OTEL_RESOURCE_ATTRIBUTES` or `OTEL_SERVICE_NAME` disables initialization with a fixed error because the SDK merges environment resources. The caller retains the exporter on rejection.
 
-The local provider samples every test span. Its nonblocking queue holds 256 spans, with batches of up to 64 or a 200 ms wait, a 1 s export timeout and a 2 s shutdown wait. These are local test settings, not delivery guarantees or production budgets. Exporters must honor cancellation. Hosted delivery remains unverified.
+The Go provider samples new roots and follows the sampling decision of a trusted parent. Its nonblocking queue holds 256 spans, with batches of up to 64 or a 200 ms wait, a 1 s export timeout and a 2 s shutdown wait. These are local test settings, not delivery guarantees or production budgets. Exporters must honor cancellation. Hosted delivery remains unverified.
 
 ## Local Go HTTP instrumentation
 
-`api.Options.Signals` defaults to nil. Only tests and benchmarks inject a tracer and meter. The API binary has no exporter or SDK provider. Each instrumented request starts a new root, ignoring incoming trace context until there is a trusted propagation path. The existing middleware records one `http.server.request.duration` histogram observation in seconds and ends the server span after resolving the final response. Unsupported methods use `_OTHER`; unmatched routes omit `http.route`. A recovered panic gets the bounded telemetry outcome `panic` while the log retains `server_error`.
+`api.Options.Signals` defaults to nil. Only tests and benchmarks inject a tracer and meter. The API binary has no exporter or SDK provider. Instrumented Go requests start new roots by default. Only the isolated loopback test and focused trust tests opt into remote parentage. The existing middleware records one `http.server.request.duration` histogram observation in seconds and ends the server span after resolving the final response. Unsupported methods use `_OTHER`; unmatched routes omit `http.route`. A recovered panic gets the bounded telemetry outcome `panic` while the log retains `server_error`.
 
 For a known project, `portfolio.history.results` counts outcomes, including `not_configured` and `configuration_invalid`. Only an actual reader call creates a `history.read` child and a `portfolio.history.read.duration` measurement in seconds. A failed read can coexist with a successful HTTP fallback. Metric recording does not require a sampled span.
 
@@ -18,13 +18,27 @@ The existing terminal `slog` record includes private `trace_id` and `span_id` on
 
 Run `go -C go test -race ./internal/api` and `go -C go test -run '^$' -bench '^BenchmarkHistoryRequest$' -benchmem ./internal/api`. The benchmark compares the no-database fallback with signals off and with local recording and aggregation. It excludes export and network I/O.
 
-## Target cross-service behavior
+## Local trace evidence
 
-1. The [Next.js adapter](../app/api/observatory/%5Bslug%5D/history/route.ts) starts a fresh server root. Ignore visitor trace headers, sampling decisions, trace state and baggage, including inherited framework context. Only for an actual private fetch, create one client span and inject a fresh [W3C traceparent](https://opentelemetry.io/docs/concepts/context-propagation/) for that destination. Keep redirects disabled, cancellation and the 2.5 s deadline. Never return trace IDs.
-2. Go continues valid context only on the trusted private path. A [binding](https://vercel.com/docs/services/bindings) grants network access, not caller authentication. Otherwise start a new root. Pass context through the existing worker. End one server observation in [lifecycle](../go/internal/api/middleware.go) after `finish` resolves the final status, including 304. Preserve the 2 s deadline. Late writes cannot revise it. Retain the terminal outcome; classify a recovered panic separately from its 500 only where recovery is known.
-3. Go alone knows whether history was intentionally unconfigured. Distinguish missing from invalid configuration at startup: both currently leave a nil reader. Time only actual [reads](../go/internal/api/handler.go) within 750 ms. Separate available, reader failure, timeout and cancellation. No database span without a database call.
+With Node 24, Go 1.27.5 and `npm ci` complete, run `npm run test:tracing` from the repository root. The [Go test](../go/internal/api/loopback_test.go) starts a loopback HTTP listener and runs the [Node fixture](../tests/history-loopback.mjs) in a separate process. It calls the same [adapter](../lib/history-adapter.ts) as the Next.js route. CI runs this check without a database or exporter credentials.
 
-For a known slug keep the uncached HTTP 200 fallback with `status: unavailable` and `history: null`. Next.js distinguishes a valid unavailable result from no binding, non-success response, unreachable service, invalid content or schema, timeout and observed cancellation. Never infer a database cause. Missing optional history is not an incident. An unknown project still returns 404 without a fetch.
+**Observed locally with Node 24.21.0 and Go 1.27.5.** Two concurrent synthetic requests returned HTTP 200 but had different dependency outcomes. Sanitized output, omitting test-runner prefixes:
+
+```text
+HTTP 200 | adapter=available | Go history=available | Node server -> Node client -> Go server -> history.read
+HTTP 200 | adapter=unavailable | Go history=reader_error | Node server -> Node client -> Go server -> history.read
+Checked 3 HTTP measurements: 2 sampled Node client-to-Go server edges, 2 Go history children, and 1 unsampled request.
+```
+
+The test matched parent IDs in memory across two distinct traces. The failed read returned `history: null` without exposing its cause. A third request carried an unsampled parent and still contributed to the HTTP histogram. No visitor authorization, trace state or baggage crossed the boundary. This verifies local propagation, not a hosted Next.js invocation, Vercel header handling, OTLP delivery or latency.
+
+## Propagation contract
+
+Only tests inject a Node tracer. No global provider is registered. Propagation requires an exact trusted destination origin with redirects disabled. On an explicitly isolated Go listener, only a canonical GET matching the history template with one valid `traceparent` can continue a trace. A route match is not authentication. Leave this trust option off for public or shared listeners.
+
+The [Next.js route](../app/api/observatory/%5Bslug%5D/history/route.ts) uses an adapter that starts a fresh root when instrumented. Ignore visitor context, sampling decisions and baggage. Inject only a new [W3C traceparent](https://opentelemetry.io/docs/concepts/context-propagation/) for an actual trusted fetch. A [service binding](https://vercel.com/docs/services/bindings) grants network access, not caller authentication. Never return trace IDs. Preserve cancellation and deadlines: 2.5 s upstream, 2 s in the [Go lifecycle](../go/internal/api/middleware.go), 750 ms for an actual [history read](../go/internal/api/handler.go).
+
+For a known slug keep the uncached HTTP 200 fallback with `status: unavailable` and `history: null`. Distinguish a valid unavailable result from no binding, non-success response, unreachable service, invalid content or schema, timeout and observed cancellation. The adapter cannot infer a database cause. Missing optional history is not an incident. An unknown project still returns 404 without a fetch.
 
 ## Signals and privacy
 

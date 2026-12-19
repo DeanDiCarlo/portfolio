@@ -249,6 +249,72 @@ func TestHTTPSignals(t *testing.T) {
 	}
 }
 
+func TestTrustedHistoryParent(t *testing.T) {
+	s, err := LoadSnapshot(strings.NewReader(testSnapshot))
+	if err != nil {
+		t.Fatal(err)
+	}
+	forged := trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID: trace.TraceID{1}, SpanID: trace.SpanID{1}, TraceFlags: trace.FlagsSampled, Remote: true,
+	})
+	headerTrace, headerSpan := trace.TraceID{2}, trace.SpanID{2}
+	header := "00-" + headerTrace.String() + "-" + headerSpan.String() + "-01"
+	const historyPath = "/api/v1/projects/zeta/history"
+	const unavailable = `{"slug":"zeta","status":"unavailable","history":null}`
+	for _, tc := range []struct {
+		name, method, path string
+		headers            []string
+		body               string
+		continues          bool
+	}{
+		{"missing", "GET", historyPath, nil, unavailable, false},
+		{"malformed", "GET", historyPath, []string{"invalid"}, unavailable, false},
+		{"duplicate", "GET", historyPath, []string{header, header}, unavailable, false},
+		{"other route", "GET", "/api/v1/health", []string{header}, `{"status":"ready"}`, false},
+		{"wrong method", "HEAD", historyPath, []string{header}, "", false},
+		{"trusted history", "GET", historyPath, []string{header}, unavailable, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newTestSignals(t, sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.AlwaysSample())))
+			opts := Options{Signals: f.signals.WithTrustedHistoryParent()}
+			h := lifecycle(routes(s, opts), slog.New(slog.NewTextHandler(io.Discard, nil)), time.Second, &limiter{}, opts.Signals)
+			ctx := trace.ContextWithRemoteSpanContext(t.Context(), forged)
+			r := httptest.NewRequestWithContext(ctx, tc.method, tc.path, nil)
+			for _, value := range tc.headers {
+				r.Header.Add("Traceparent", value)
+			}
+			r.Header.Set("Tracestate", "synthetic=private")
+			r.Header.Set("Baggage", "synthetic=visitor")
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, r)
+			if w.Code != http.StatusOK {
+				t.Fatalf("response status=%d", w.Code)
+			}
+			if tc.body != "" {
+				assertJSON(t, w.Body.Bytes(), tc.body)
+			} else if w.Body.Len() != 0 {
+				t.Fatal("HEAD returned a body")
+			}
+			spans := f.recorder.Ended()
+			if len(spans) != 1 || spans[0].SpanKind() != trace.SpanKindServer {
+				t.Fatal("expected a single server span")
+			}
+			sc, parent := spans[0].SpanContext(), spans[0].Parent()
+			if sc.TraceState().Len() != 0 || parent.TraceState().Len() != 0 {
+				t.Fatal("tracestate crossed the trust boundary")
+			}
+			if tc.continues {
+				if !parent.IsRemote() || !parent.IsSampled() || parent.SpanID() != headerSpan ||
+					parent.TraceID() != headerTrace || sc.TraceID() != headerTrace {
+					t.Fatal("server span did not continue the trusted traceparent")
+				}
+			} else if parent.IsValid() || sc.TraceID() == forged.TraceID() || sc.TraceID() == headerTrace {
+				t.Fatal("server span accepted an untrusted parent")
+			}
+		})
+	}
+}
+
 func TestRequestLogCorrelation(t *testing.T) {
 	s, err := LoadSnapshot(strings.NewReader(testSnapshot))
 	if err != nil {

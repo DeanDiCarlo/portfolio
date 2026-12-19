@@ -91,6 +91,11 @@ func TestNewTracerFlushesLinkedSpans(t *testing.T) {
 	_, child := tracer.Start(ctx, "synthetic child")
 	child.End()
 	parent.End()
+	remote := trace.NewSpanContext(trace.SpanContextConfig{
+		TraceID: trace.TraceID{1}, SpanID: trace.SpanID{1}, Remote: true,
+	})
+	_, dropped := tracer.Start(trace.ContextWithRemoteSpanContext(t.Context(), remote), "synthetic unsampled")
+	dropped.End()
 	if err := shutdown(); err != nil {
 		t.Fatalf("shutdown: %v", err)
 	}
