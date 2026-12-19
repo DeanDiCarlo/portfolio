@@ -64,8 +64,9 @@
       },
       {
         "name": "Evaluate hosting and verify the approved public URL",
-        "status": "pending",
-        "weight": 7
+        "status": "in-progress",
+        "weight": 7,
+        "evidence": "On December 19, 2026, all seven pages at https://deandicarlo.vercel.app passed hosted checks on Node.js 24. Search discovery and owner acceptance remain open."
       },
       {
         "name": "Instrument the platform with OpenTelemetry",
@@ -109,9 +110,15 @@
       }
     ]
   },
-  "blocker": "Public deployment is pending approval.",
-  "nextMilestone": "Evaluate hosting options before seeking approval for public deployment.",
+  "blocker": "Public reading is live. Search metadata and screen-reader checks still need verification.",
+  "nextMilestone": "Verify search and sharing metadata on the new hostname and finish screen-reader checks.",
   "activity": [
+    {
+      "date": "2026-12-19",
+      "category": "Deployment",
+      "title": "Verified the public portfolio and private Go service",
+      "detail": "The seven pages read a static snapshot. A separate history request reached the private Go service and returned unavailable without a database. After the Node.js 24 promotion, all 11 hosted browser tests passed."
+    },
     {
       "date": "2026-12-19",
       "category": "Implementation",

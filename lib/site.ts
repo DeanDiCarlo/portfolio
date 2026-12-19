@@ -10,7 +10,7 @@ export function siteOrigin(value: string | undefined, environment: string | unde
     url.protocol !== "https:" || ![url.origin, `${url.origin}/`].includes(value) || url.port ||
     !url.hostname.includes(".") || url.hostname.length > 253 ||
     url.hostname.split(".").some((label) => !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)) ||
-    url.hostname.endsWith(".vercel.app") ||
+    (url.hostname.endsWith(".vercel.app") && url.hostname !== "deandicarlo.vercel.app") ||
     url.hostname.endsWith(".localhost") || /^\d+\.\d+\.\d+\.\d+$/.test(url.hostname)
   ) {
     throw new Error(originError);
