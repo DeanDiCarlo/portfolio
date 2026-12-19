@@ -10,7 +10,7 @@ With Go 1.25 on `PATH`, run from the repository root:
 go -C go run ./cmd/api
 ```
 
-With `PORT` unset, it listens at `127.0.0.1:8080`. If the runtime supplies `PORT`, it binds that port on all interfaces. Use `-addr 127.0.0.1:8081` to override either default. The binary embeds the tracked snapshot. `-snapshot` can select another snapshot file; an invalid override stops startup.
+With `PORT` unset, it listens at `127.0.0.1:8080`. If the runtime supplies `PORT`, it uses that port on the same loopback address. Use `-addr 127.0.0.1:8081` to override either default. The binary embeds the tracked snapshot. `-snapshot` can select another snapshot file; an invalid override stops startup.
 
 ```sh
 curl -i http://127.0.0.1:8080/api/v1/projects/finsight/health

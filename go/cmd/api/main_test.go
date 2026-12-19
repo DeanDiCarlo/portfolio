@@ -18,7 +18,7 @@ func TestDefaultAddress(t *testing.T) {
 		t.Errorf("address without PORT = %q", addr)
 	}
 	t.Setenv("PORT", "3210")
-	if addr := defaultAddress(); addr != ":3210" {
+	if addr := defaultAddress(); addr != "127.0.0.1:3210" {
 		t.Errorf("address with PORT = %q", addr)
 	}
 }

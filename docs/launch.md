@@ -40,7 +40,7 @@ Use Node 24 and Go 1.25 at the repository root. Leave both manual history variab
 VERCEL_TELEMETRY_DISABLED=1 NEXT_TELEMETRY_DISABLED=1 npx --yes vercel@latest dev --local --listen 127.0.0.1:3319
 ```
 
-Stop if the CLI requires login or linking. On loopback, expect 200 for `/observatory` with no history controls, 200 with `status: "unavailable"` for `/api/observatory/finsight/history`, and 404 for `/api/v1/health`. Confirm the adapter call appears in the Go request log; the fallback alone does not prove the binding works. The 404 checks gateway routing, not which interfaces the child processes listen on. Stop the local server when done. This does not verify hosted routing, authorize a deploy, or enable a hosted database.
+Stop if the CLI requires login or linking. On loopback, expect 200 for `/observatory` with no history controls, 200 with `status: "unavailable"` for `/api/observatory/finsight/history`, and 404 for `/api/v1/health`. Confirm the adapter call appears in the Go request log; the fallback alone does not prove the binding works. The 404 checks gateway routing only. Confirm the Go child listens on 127.0.0.1 at its assigned port using its startup log and the local socket table. Stop the local server when done. This does not verify hosted routing, authorize a deploy, or enable a hosted database.
 
 ## Local baseline
 

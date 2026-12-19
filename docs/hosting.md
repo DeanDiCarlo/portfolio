@@ -38,7 +38,7 @@ Domain registration, optional add-ons, backups and future telemetry are outside 
 
 ### Go and same-origin reads
 
-The [API process](../go/cmd/api/main.go) defaults to loopback unless the runtime supplies `PORT`. It validates the embedded [snapshot](../generated/observatory.json) at startup. Rebuild Go and Next.js after regenerating it. For Services, keep the project at the repository root and make `generated/` accessible outside `go/` during the Go build. The API readiness route checks the process, not database health. A process-local rate limit is not a fleet-wide limit.
+The [API process](../go/cmd/api/main.go) listens on loopback by default, using the runtime's `PORT` or 8080. It validates the embedded [snapshot](../generated/observatory.json) at startup. Rebuild Go and Next.js after regenerating it. For Services, keep the project at the repository root and make `generated/` accessible outside `go/` during the Go build. The API readiness route checks the process, not database health. A process-local rate limit is not a fleet-wide limit.
 
 Only Next.js receives public routes. The adapter at `/api/observatory/{slug}/history` uses the server-only `OBSERVATORY_API_URL` binding; do not set it manually. Loopback port configuration is for the standalone local workflow only. Do not accept a destination from the browser. The adapter rejects redirects, validates known slugs and response shape, and keeps the response uncached. Do not expose database credentials, enable broad CORS or forward visitor cookies. Follow the [unlinked loopback check](launch.md#verify-local-vercel-services) before considering any hosted test.
 

@@ -20,10 +20,11 @@ import (
 )
 
 func defaultAddress() string {
-	if port := os.Getenv("PORT"); port != "" {
-		return net.JoinHostPort("", port)
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
 	}
-	return "127.0.0.1:8080"
+	return net.JoinHostPort("127.0.0.1", port)
 }
 
 func loadSnapshot(path string) (observatory.Snapshot, error) {
