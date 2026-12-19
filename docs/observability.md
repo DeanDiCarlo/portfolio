@@ -1,6 +1,12 @@
 # Private observability
 
-Proposed contract for [ADR 002](decisions/002-observability-architecture.md), not a deployment record. The [Project Observatory](observatory.md) scores reviewed evidence offline. Neither snapshot generation nor ordinary reading should initialize an exporter or call history.
+Implementation plan for [ADR 002](decisions/002-observability-architecture.md), not a deployment record. The [Project Observatory](observatory.md) scores reviewed evidence offline. Neither snapshot generation nor ordinary reading should initialize an exporter or call history.
+
+## Local trace foundation
+
+Run `go -C go test -race ./internal/telemetry` with a C compiler. Only synthetic tests supply an in-process exporter. The API and snapshot CLI do not initialize the SDK. No endpoint, credentials or network receiver are needed. A nil exporter disables tracing. With an exporter, ambient `OTEL_RESOURCE_ATTRIBUTES` or `OTEL_SERVICE_NAME` disables initialization with a fixed error because the SDK merges environment resources. The caller retains the exporter on rejection.
+
+The local provider samples every test span. Its nonblocking queue holds 256 spans, with batches of up to 64 or a 200 ms wait, a 1 s export timeout and a 2 s shutdown wait. These are local test settings, not delivery guarantees or production budgets. Exporters must honor cancellation. HTTP instrumentation and hosted delivery remain unverified.
 
 ## One request, two perspectives
 
