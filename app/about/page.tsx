@@ -1,12 +1,13 @@
-import type { Metadata } from "next";
 import { ArrowUpRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "Dean DiCarlo’s background, education, and approach to engineering verification.",
-};
+export const metadata = pageMetadata(
+  "/about",
+  "About",
+  "Dean DiCarlo’s background, education, and approach to engineering verification.",
+);
 
 const lifeNotes = [
   { date: "Home / Huntington Beach", title: "Southern California", detail: "I’m a former Huntington Beach Oiler." },

@@ -11,6 +11,7 @@ import { ProjectProgress } from "@/components/ProjectProgress";
 import { StageBadge } from "@/components/StageBadge";
 import { observatory } from "@/lib/observatory";
 import { getProjects } from "@/lib/projects";
+import { pageMetadata } from "@/lib/site";
 
 type RouteProps = { params: Promise<{ slug: string }> };
 
@@ -26,7 +27,7 @@ function findProject(slug: string) {
 
 export async function generateMetadata({ params }: RouteProps): Promise<Metadata> {
   const project = findProject((await params).slug);
-  return { title: project.title, description: project.summary };
+  return pageMetadata(`/projects/${project.slug}`, project.title, project.summary);
 }
 
 function Study({ sections, children }: { sections: [string, string][]; children: ReactNode }) {

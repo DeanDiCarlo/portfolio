@@ -106,6 +106,13 @@ main:focus { outline: none; }
 .portrait-plate a, .coast-note a { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; color: var(--accent); font-size: .85rem; text-decoration: underline; }
 .portrait-plate a { padding-inline: 8px; background: var(--paper); pointer-events: auto; }
 .wave-engraving { width: 100%; height: auto; overflow: visible; }
+.missing-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: clamp(28px, 5vw, 64px); padding-block: clamp(56px, 10vw, 122px); }
+.missing-page h1 { margin: 16px 0; font: 540 clamp(3rem, 6.2vw, 5.4rem)/.98 var(--serif); letter-spacing: -.06em; text-wrap: balance; }
+.missing-page h1 span { color: var(--accent); }
+.missing-page p:not(.label) { max-width: 39ch; color: var(--muted); }
+.missing-page img { width: min(100%, 520px); height: auto; justify-self: center; }
+.missing-links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 23px; }
+.missing-links a:not(.work-jump) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--accent); font-size: .85rem; text-decoration: underline; }
 .wave-label { font: 400 8.5px var(--mono); letter-spacing: .105em; }
 
 .index-section { scroll-margin-top: 24px; }
@@ -466,6 +473,7 @@ details[open] > summary > .scope-toggle::after { display: none; }
 }
 
 @media (max-width: 680px) {
+  .missing-page { grid-template-columns: minmax(0, 1fr); padding-block: 42px; }
   .shell { width: calc(100% - 40px); }
   .site-header { min-height: 66px; gap: 9px; }
   .site-header nav { gap: 14px; font-size: .77rem; }

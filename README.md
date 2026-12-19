@@ -26,6 +26,10 @@ For content or runtime changes, run `npm run lint`, `npx tsc --noEmit`, and `npm
 
 The site reads the tracked [Observatory snapshot](generated/observatory.json); `npm run dev` and `npm run build` do not need Go. To update Observatory data, put Go 1.25 on `PATH`, run `go -C go test ./...` and `npm run observatory`, and include the regenerated snapshot with its source changes. CI regenerates it and rejects stale bytes.
 
+### Production checks
+
+With Node 24 and the default snapshot-only environment, run `node --test tests/*.test.mjs`. After `npm run build`, run `npx playwright install chromium --only-shell` once per Playwright version and `npm run test:browser`. Linux CI installs browser dependencies with `--with-deps`. The suite starts its own loopback server on port 3177. Leave `OBSERVATORY_API_PORT` unset. See the [launch checklist](docs/launch.md) for both metadata modes and the local baseline.
+
 ## Authoring
 
 Add one trusted local MDX file per project. Follow the [loader schema](lib/projects.ts). Use a unique lowercase slug with hyphens where needed, a positive integer `order`, and a nonempty stack. Non-archive entries need dates, role, collaborators, and a body. Bodyless `Archived` and `Discontinued` entries appear in the archive without case-study routes.
@@ -90,6 +94,8 @@ Use SemVer and record changes in the [changelog](CHANGELOG.md). Create annotated
 
 **Phase 3:** All five steps are merged: shared Go logic, the local read API, middleware, optional [PostgreSQL history](docs/postgres.md), and [Observatory history fallback](docs/observatory.md#optional-import-history). PR #9 (`c9de3aa`) completed the history fallback after PR #10 (`bab05bb`) refined cancellation and logging. PR #11 (`f761879`) closed Phase 3 with reviewed estimates, and [post-merge CI passed](https://github.com/DeanDiCarlo/portfolio/actions/runs/50155574304). The default stays snapshot-only; the optional preview reads history over loopback. See the [REST walkthrough](docs/rest-api.md), [Phase 3 handoff](docs/phase-3.md), and [system roadmap](SYSTEM_DESIGN.md). There is no public API deployment or live monitoring. Public deployment and a new source release require separate approval.
 
-**Phase 4A:** Home links directly to case-study evidence. The Observatory groups open, completed, and frozen scopes. Four illustrated studies now pair decisions and limitations with an article index and closing scope summary. The visual milestone brings Portfolio to 48% of its reviewed scope. Hosting evaluation is next; deployment still requires separate approval.
+**Phase 4A:** Home links directly to case-study evidence. The Observatory groups open, completed, and frozen scopes. Four illustrated studies now pair decisions and limitations with an article index and closing scope summary. The visual milestone brings Portfolio to 48% of its reviewed scope. Deployment still requires separate approval.
 
 **Hosting review:** [Compare launch options and verification gates](docs/hosting.md) and review [ADR 001](docs/decisions/001-production-hosting.md). This is a proposal, not a deployment. Portfolio remains at 48% until the approved public URL is verified.
+
+**Launch readiness:** Vercel Hobby is the first candidate, not an approved deployment. The site defaults to no indexing. A [release checklist](docs/launch.md) records the remaining content, provider and domain approvals. No public URL has been verified.

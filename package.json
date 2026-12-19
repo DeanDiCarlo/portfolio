@@ -8,7 +8,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "observatory": "node scripts/observatory.mjs"
+    "observatory": "node scripts/observatory.mjs",
+    "test:browser": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.0",
@@ -23,6 +24,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/mdx": "^2.0.0",
     "@types/node": "^24.0.0",

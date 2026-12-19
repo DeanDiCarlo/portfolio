@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add opt-in canonical URLs, a sitemap and social previews, browser policy headers, an illustrated 404 page and production browser checks. This does not deploy the site.
 - Connect illustrated Home entries to case-study evidence, add article indexes and decision notes, and move project scope after the narrative.
 - Group Observatory records by scope state, show weighted milestone evidence, and organize the engineering log by month. The visual refinement milestone moves Portfolio from 40% to 48%.
 

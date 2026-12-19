@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 10
     env:
       NEXT_TELEMETRY_DISABLED: '1'
+      SITE_ORIGIN: https://portfolio.example
     steps:
       - uses: actions/checkout@v5
         with:
@@ -25,7 +26,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: node --test tests/project-history.test.mjs
+      - run: node --test tests/*.test.mjs
       - uses: actions/setup-go@v6
         with:
           go-version-file: go/go.mod
@@ -39,3 +40,5 @@ jobs:
       - run: npm run build
       - name: Validate SVG artwork
         run: python3 scripts/check-svg.py
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:browser
