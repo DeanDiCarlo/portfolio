@@ -11,7 +11,8 @@
     "observatory": "node scripts/observatory.mjs",
     "test:browser": "playwright test",
     "test:tracing": "go -C go test -tags=integration -count=1 -v -run '^TestHistoryTraceLoopback$' ./internal/api",
-    "test:otlp": "go -C go test -tags=integration -count=1 -v -run '^TestOTLP' ./internal/api ./internal/telemetry"
+    "test:otlp": "go -C go test -tags=integration -count=1 -v -run '^TestOTLP' ./internal/api ./internal/telemetry",
+    "test:performance": "go -C go test -tags=integration,performance -count=1 -p=1 -cpu=4 -timeout=3m -v -run '^(TestAPIStartup|TestHistoryPerformance)$' ./cmd/api ./internal/api"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.0",
