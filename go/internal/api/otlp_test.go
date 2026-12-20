@@ -35,7 +35,7 @@ import (
 
 const otlpContentType = "application/x-protobuf"
 
-func localExporter(t *testing.T, receiver *httptest.Server, retry bool) sdktrace.SpanExporter {
+func localOTLPClient(t *testing.T, receiver *httptest.Server) *http.Client {
 	t.Helper()
 	for _, item := range os.Environ() {
 		key, _, _ := strings.Cut(item, "=")
@@ -48,13 +48,18 @@ func localExporter(t *testing.T, receiver *httptest.Server, retry bool) sdktrace
 	}
 	transport := &http.Transport{}
 	t.Cleanup(transport.CloseIdleConnections)
-	client := &http.Client{
+	return &http.Client{
 		Transport: transport,
 		Timeout:   750 * time.Millisecond,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},
 	}
+}
+
+func localExporter(t *testing.T, receiver *httptest.Server, retry bool) sdktrace.SpanExporter {
+	t.Helper()
+	client := localOTLPClient(t, receiver)
 	exporter, err := otlptracehttp.New(t.Context(),
 		otlptracehttp.WithHTTPClient(client),
 		otlptracehttp.WithEndpointURL(receiver.URL+"/v1/traces"),
@@ -72,28 +77,38 @@ func localExporter(t *testing.T, receiver *httptest.Server, retry bool) sdktrace
 
 func readOTLP(t *testing.T, w http.ResponseWriter, r *http.Request) *collectortracepb.ExportTraceServiceRequest {
 	t.Helper()
-	const invalid = "invalid synthetic OTLP request"
-	if r.Method != http.MethodPost || r.URL.Path != "/v1/traces" || r.URL.RawQuery != "" ||
-		r.URL.ForceQuery || r.Header.Get("Content-Type") != otlpContentType || len(r.Header.Values("Authorization")) != 0 {
-		t.Error(invalid)
-		http.Error(w, invalid, http.StatusBadRequest)
+	batch := &collectortracepb.ExportTraceServiceRequest{}
+	if !decodeOTLP(t, w, r, "/v1/traces", batch) {
 		return nil
 	}
+	return batch
+}
+
+func decodeOTLP(t *testing.T, w http.ResponseWriter, r *http.Request, path string, batch proto.Message) bool {
+	t.Helper()
+	const invalid = "invalid synthetic OTLP request"
+	if r.Method != http.MethodPost || r.URL.Path != path || r.URL.RawQuery != "" ||
+		r.URL.ForceQuery || r.Header.Get("Content-Type") != otlpContentType ||
+		len(r.Header.Values("Authorization")) != 0 || len(r.Header.Values("Traceparent")) != 0 ||
+		len(r.Header.Values("Tracestate")) != 0 || len(r.Header.Values("Baggage")) != 0 {
+		t.Error(invalid)
+		http.Error(w, invalid, http.StatusBadRequest)
+		return false
+	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1<<20))
-	batch := &collectortracepb.ExportTraceServiceRequest{}
 	if err != nil || proto.Unmarshal(body, batch) != nil {
 		t.Error(invalid)
 		http.Error(w, invalid, http.StatusBadRequest)
-		return nil
+		return false
 	}
 	for _, canary := range []string{"synthetic-private", "127.0.0.1", "site.invalid"} {
 		if bytes.Contains(body, []byte(canary)) {
 			t.Error("OTLP body contained a private canary")
 			http.Error(w, invalid, http.StatusBadRequest)
-			return nil
+			return false
 		}
 	}
-	return batch
+	return true
 }
 
 func acceptOTLP(w http.ResponseWriter) {
