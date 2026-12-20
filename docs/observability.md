@@ -51,7 +51,7 @@ Allow only reviewed service name, environment and application version; fixed ope
 
 ## Local OTLP evidence
 
-Run `npm run test:otlp` after `npm ci` with Go 1.27.5 and Node 24. This CI check runs the [Node exporter](../tests/otlp-loopback.mjs) and [Go exporter](../go/internal/api/otlp_test.go) against a temporary loopback receiver. They send OTLP/HTTP protobuf traces, not logs or metrics. Only synthetic tests construct the transports. No account, database or external endpoint is needed.
+Run `npm run test:otlp` after `npm ci` with Go 1.27.5 and Node 24. This CI check runs the [Node exporter](../tests/otlp-loopback.mjs) and [Go exporter](../go/internal/api/otlp_test.go) against a temporary loopback receiver. These two trace fixtures send OTLP/HTTP protobuf traces. The separate Go metric checks below also run under this command. No logs are exported. Only synthetic tests construct the transports. No account, database or external endpoint is needed.
 
 Observed on Node 24.21.0 and Go 1.27.5, omitting runner prefixes:
 
@@ -74,6 +74,31 @@ The [Go transport tests](../go/internal/api/otlp_failure_test.go) used one synth
 A separate 100 ms deadline canceled a stalled request and the next export succeeded. Export to a closed listener failed. These checks exercise the configured Go retry policy, not Node retries or provider behavior.
 
 The [Go queue test](../go/internal/telemetry/trace_test.go) blocked an in-memory exporter after one idle span arrived, then ended 300 more spans before releasing it. The 256-slot queue drained at shutdown in batches of at most 64. Observed: `ended=301 | exported=257 | missing=44`. This deliberate overload demonstrates bounded loss, not a network delivery rate. Local shutdown does not establish serverless delivery, persistence or production latency.
+
+## Local metric evidence
+
+Run `npm run test:otlp` with the prerequisites above. The [test writer](../go/internal/api/otlp_metrics_test.go) uses the official Go OTLP/HTTP metric exporter, manual collection and a loopback protobuf receiver. Tracing, exemplars and retries are off. The [reconciliation tests](../go/internal/api/metric_reconciliation_test.go) exercise the actual history handler. They check the exact resource, scope, label sets, units, monotonic integer counter, histogram boundaries, bucket totals and collection intervals.
+
+### Two collection windows
+
+The first window had two available reads and one error. The second had one of each. All five requests returned uncached HTTP 200; errors retained the unavailable fallback. Observed locally with Go 1.27.5 and OpenTelemetry Go 1.48.0:
+
+| Temporality | Receiver | HTTP counts decoded | Requests represented by accepted points |
+|---|---|---|---:|
+| Cumulative | Accept both | 3, 5 | 5/5 |
+| Cumulative | Reject first with 400 | 3, 5 | 5/5 |
+| Delta | Accept both | 3, 2 | 5/5 |
+| Delta | Reject first with 400 | 3, 2 | 2/5 |
+
+The receiver decoded each batch before responding. For one continuous writer the latest cumulative count includes earlier requests. Adding both snapshots would incorrectly report eight. Even when the second snapshot includes all five, it cannot restore the missing interval's timing. Delta counts are additive across contiguous accepted windows; collection advanced even when delivery failed.
+
+### Series and writers
+
+Thirty-two query values on the same route produced three OTLP streams. Adding a reader error on another project produced five, not a new HTTP route. Each explicit histogram has 14 finite bounds and 15 buckets including `+Inf`. A classic Prometheus projection with one series per bucket plus sum and count would grow from `2 * 17 + 1 = 35` to `3 * 17 + 2 = 53` series. This is a projection, not a Grafana series count. It excludes resource metadata, optional extra series and native histograms.
+
+Two independent cumulative providers with identical resources and labels produced overlapping intervals for all five stream identities. Replacing the provider created a new start time and the HTTP count went from three to two. These tests compare decoded streams from separate receivers, not stored backend samples. Do not join writers as one counter or interpret a reset as negative traffic.
+
+[Grafana Cloud's OTLP mapping](https://grafana.com/docs/grafana-cloud/send-data/otlp/otlp-format-considerations/) maps `service.name` to `job` without a namespace and `service.instance.id` to `instance`. The fixture sends only the fixed service name. Before hosted rollout, verify [single-writer semantics](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#single-writer), reset handling, supported temporality and actual series growth. Neither adding instance identifiers nor assuming hosted delta conversion is approved by this test.
 
 ## Local performance evidence
 
