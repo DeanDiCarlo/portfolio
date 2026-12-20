@@ -75,6 +75,10 @@ A separate 100 ms deadline canceled a stalled request and the next export succee
 
 The [Go queue test](../go/internal/telemetry/trace_test.go) blocked an in-memory exporter after one idle span arrived, then ended 300 more spans before releasing it. The 256-slot queue drained at shutdown in batches of at most 64. Observed: `ended=301 | exported=257 | missing=44`. This deliberate overload demonstrates bounded loss, not a network delivery rate. Local shutdown does not establish serverless delivery, persistence or production latency.
 
+## Local performance evidence
+
+[Reproduce the Go history comparison](telemetry-performance.md) with `npm run test:performance`. It separates individual request latency from shutdown time and reconciles expected, attempted, accepted and rejected spans. This opt-in stress test is not a hosted capacity or loss estimate.
+
 ## Failure and delivery
 
 Explicitly initialize server providers only when enabled. Invalid configuration disables export with a fixed diagnostic, never a secret or raw error. Use [OTLP/HTTP protobuf](https://opentelemetry.io/docs/specs/otlp/) over HTTPS, bounded nonblocking queues, batch sizes, export deadlines, retries and shutdown flushes. Drop under pressure. Count failures and drops where observable without recursive logging. Never await remote delivery on the response path.
