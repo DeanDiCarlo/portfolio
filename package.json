@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "observatory": "node scripts/observatory.mjs",
     "test:browser": "playwright test",
-    "test:tracing": "go -C go test -tags=integration -count=1 -v -run '^TestHistoryTraceLoopback$' ./internal/api"
+    "test:tracing": "go -C go test -tags=integration -count=1 -v -run '^TestHistoryTraceLoopback$' ./internal/api",
+    "test:otlp": "go -C go test -tags=integration -count=1 -v -run '^TestOTLP' ./internal/api ./internal/telemetry"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.2.0",
@@ -27,6 +28,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
     "@opentelemetry/resources": "3.2.0",
     "@opentelemetry/sdk-trace": "3.2.0",
     "@playwright/test": "1.66.0",

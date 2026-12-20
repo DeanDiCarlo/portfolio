@@ -49,6 +49,32 @@ Allow only reviewed service name, environment and application version; fixed ope
 - Use [HTTP duration histograms](https://opentelemetry.io/docs/specs/semconv/http/http-metrics/) in seconds (`http.server.request.duration`, `http.client.request.duration`). Derive volume, errors and rate limiting from counts and bounded classifications. Count history results separately from actual read durations. Omit unsafe attributes even where that limits semantic convention compliance.
 - Sample all controlled synthetic traces. Decide production head sampling from measured traffic and quota, not visitor input. Go follows the trusted parent. Metrics must not depend on sampled traces. Test [temporality and resets](https://opentelemetry.io/docs/specs/otel/metrics/data-model/) against [Mimir label mapping](https://grafana.com/docs/grafana-cloud/send-data/otlp/otlp-format-considerations/). Concurrent cumulative writers can collide. Do not assume delta support or add instance IDs without review. Reconcile counts and measure bucket and series growth before trusting graphs.
 
+## Local OTLP evidence
+
+Run `npm run test:otlp` after `npm ci` with Go 1.27.5 and Node 24. This CI check runs the [Node exporter](../tests/otlp-loopback.mjs) and [Go exporter](../go/internal/api/otlp_test.go) against a temporary loopback receiver. They send OTLP/HTTP protobuf traces, not logs or metrics. Only synthetic tests construct the transports. No account, database or external endpoint is needed.
+
+Observed on Node 24.21.0 and Go 1.27.5, omitting runner prefixes:
+
+```text
+HTTP 200 fallback | reads=1 | decoded spans=4 | verified parent edges=3 | receiver rejected=false
+HTTP 200 fallback | reads=1 | decoded spans=4 | verified parent edges=3 | receiver rejected=true
+```
+
+The reader failed deliberately. Both responses returned unavailable history with `no-store`. The receiver decoded the same four roles and checked their resource, scope, attributes and parent chain before accepting the first run and rejecting the second with HTTP 400. Decoded does not mean accepted. Neither run repeated the history read. The Node fixture checks the rejection callback and handles an expected shutdown rejection. The Go provider filters exporter errors before the SDK can report receiver text or URLs.
+
+The [Go transport tests](../go/internal/api/otlp_failure_test.go) used one synthetic span per export. The receiver failed the first attempt only. Each fresh recovery span arrived once.
+
+| First receiver response | Attempts for original span | Result |
+|---|---:|---|
+| 400 | 1 | Rejected |
+| 429 or 503 | 2 | Retry succeeded |
+| 200 with one span rejected | 1 | Partial success reported as an error, no retry |
+| 307 | 1 | Redirect refused |
+
+A separate 100 ms deadline canceled a stalled request and the next export succeeded. Export to a closed listener failed. These checks exercise the configured Go retry policy, not Node retries or provider behavior.
+
+The [Go queue test](../go/internal/telemetry/trace_test.go) blocked an in-memory exporter after one idle span arrived, then ended 300 more spans before releasing it. The 256-slot queue drained at shutdown in batches of at most 64. Observed: `ended=301 | exported=257 | missing=44`. This deliberate overload demonstrates bounded loss, not a network delivery rate. Local shutdown does not establish serverless delivery, persistence or production latency.
+
 ## Failure and delivery
 
 Explicitly initialize server providers only when enabled. Invalid configuration disables export with a fixed diagnostic, never a secret or raw error. Use [OTLP/HTTP protobuf](https://opentelemetry.io/docs/specs/otlp/) over HTTPS, bounded nonblocking queues, batch sizes, export deadlines, retries and shutdown flushes. Drop under pressure. Count failures and drops where observable without recursive logging. Never await remote delivery on the response path.
