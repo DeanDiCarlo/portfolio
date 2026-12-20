@@ -34,6 +34,7 @@ jobs:
       - run: go test ./...
         working-directory: go
       - run: npm run test:tracing
+      - run: npm run test:otlp
       - run: sh scripts/postgres.sh test
       - run: npm run observatory && git diff --exit-code -- generated/observatory.json
       - run: npm run lint

@@ -29,7 +29,7 @@ func NewTracer(exporter sdktrace.SpanExporter) (trace.Tracer, func() error, erro
 	provider := sdktrace.NewTracerProvider(
 		sdktrace.WithResource(resource.NewSchemaless(attribute.String("service.name", "portfolio-api"))),
 		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.AlwaysSample())),
-		sdktrace.WithBatcher(exporter,
+		sdktrace.WithBatcher(privateExporter{exporter},
 			sdktrace.WithMaxQueueSize(256),
 			sdktrace.WithMaxExportBatchSize(64),
 			sdktrace.WithBatchTimeout(200*time.Millisecond),
@@ -41,4 +41,28 @@ func NewTracer(exporter sdktrace.SpanExporter) (trace.Tracer, func() error, erro
 		defer cancel()
 		return provider.Shutdown(ctx)
 	}, nil
+}
+
+// The SDK forwards export errors to its global error handler. Receiver bodies and URLs are not safe diagnostics.
+type privateExporter struct{ sdktrace.SpanExporter }
+
+func (e privateExporter) ExportSpans(ctx context.Context, spans []sdktrace.ReadOnlySpan) error {
+	return safeExportError(e.SpanExporter.ExportSpans(ctx, spans))
+}
+
+func (e privateExporter) Shutdown(ctx context.Context) error {
+	return safeExportError(e.SpanExporter.Shutdown(ctx))
+}
+
+func safeExportError(err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, context.DeadlineExceeded):
+		return context.DeadlineExceeded
+	case errors.Is(err, context.Canceled):
+		return context.Canceled
+	default:
+		return errors.New("trace export failed")
+	}
 }
