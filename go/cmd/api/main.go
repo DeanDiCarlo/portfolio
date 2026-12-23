@@ -68,7 +68,7 @@ func main() {
 	}
 
 	server := &http.Server{
-		Addr: *addr, Handler: api.NewHandlerWithOptions(snapshot, opts),
+		Addr:              *addr,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      5 * time.Second,
@@ -80,7 +80,7 @@ func main() {
 		os.Exit(1)
 	}
 	slog.Info("Observatory API listening", "address", ln.Addr().String())
-	if err := serve(ctx, server, ln, 5*time.Second); err != nil {
+	if err := serveAPI(ctx, server, ln, 5*time.Second, snapshot, opts, previewOptions{}); err != nil {
 		slog.Error("serve API", "error", err)
 		os.Exit(1)
 	}

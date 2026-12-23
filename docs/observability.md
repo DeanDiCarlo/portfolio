@@ -4,13 +4,15 @@ Implementation plan for [ADR 002](decisions/002-observability-architecture.md), 
 
 ## Local trace foundation
 
-Run `go -C go test -race ./internal/telemetry` with a C compiler. Only synthetic tests supply an in-process exporter. The API and snapshot CLI do not initialize the SDK. No endpoint, credentials or network receiver are needed. A nil exporter disables tracing. With an exporter, ambient `OTEL_RESOURCE_ATTRIBUTES` or `OTEL_SERVICE_NAME` disables initialization with a fixed error because the SDK merges environment resources. The caller retains the exporter on rejection.
+Run `go -C go test -race ./internal/telemetry ./cmd/api` with a C compiler. The API command's handler wiring requires explicit preview opt-in, a valid upstream token and a caller-supplied exporter factory. The executable starts with empty preview options. Synthetic tests inject an in-memory exporter and a separate fixture reader. Both handlers share one rate limit. Requests that pass the synthetic gate can use the trusted trace parent. Startup failure falls back to ordinary history, and trace shutdown follows HTTP drain with a two-second budget.
+
+No endpoint, credentials or network receiver are needed for these tests. With an exporter, ambient `OTEL_RESOURCE_ATTRIBUTES` or `OTEL_SERVICE_NAME` disables initialization with a fixed error because the SDK merges environment resources. The handler builder cleans up any factory-created exporter that tracer initialization rejects.
 
 The Go provider samples new roots and follows the sampling decision of a trusted parent. Its nonblocking queue holds 256 spans, with batches of up to 64 or a 200 ms wait, a 1 s export timeout and a 2 s shutdown wait. These are local test settings, not delivery guarantees or production budgets. Exporters must honor cancellation. Hosted delivery remains unverified.
 
 ## Local Go HTTP instrumentation
 
-`api.Options.Signals` defaults to nil. Only tests and benchmarks inject a tracer and meter. The API binary has no exporter or SDK provider. Instrumented Go requests start new roots by default. Only the isolated loopback test and focused trust tests opt into remote parentage. The existing middleware records one `http.server.request.duration` histogram observation in seconds and ends the server span after resolving the final response. Unsupported methods use `_OTHER`; unmatched routes omit `http.route`. A recovered panic gets the bounded telemetry outcome `panic` while the log retains `server_error`.
+`api.Options.Signals` defaults to nil. Only tests and benchmarks inject a tracer and meter. The default API startup initializes no exporter or SDK provider. Instrumented Go requests start new roots by default. The synthetic handler trusts remote parentage after authentication, as exercised locally with injected test exporters. The existing middleware records one `http.server.request.duration` histogram observation in seconds and ends the server span after resolving the final response. Unsupported methods use `_OTHER`; unmatched routes omit `http.route`. A recovered panic gets the bounded telemetry outcome `panic` while the log retains `server_error`.
 
 For a known project, `portfolio.history.results` counts outcomes, including `not_configured` and `configuration_invalid`. Only an actual reader call creates a `history.read` child and a `portfolio.history.read.duration` measurement in seconds. A failed read can coexist with a successful HTTP fallback. Metric recording does not require a sampled span.
 
@@ -34,7 +36,7 @@ The test matched parent IDs in memory across two distinct traces. The failed rea
 
 ## Propagation contract
 
-Only tests inject a Node tracer. No global provider is registered. Propagation requires an exact trusted destination origin with redirects disabled. On an explicitly isolated Go listener, only a canonical GET matching the history template with one valid `traceparent` can continue a trace. A route match is not authentication. Leave this trust option off for public or shared listeners.
+Only tests inject a Node tracer. No global provider is registered. Propagation requires an exact trusted destination origin with redirects disabled. On an explicitly isolated Go listener, only a canonical GET matching the history template with one valid `traceparent` can continue a trace. A route match is not authentication. Keep this trust option off for ordinary requests, including on shared listeners.
 
 The [Next.js route](../app/api/observatory/%5Bslug%5D/history/route.ts) uses an adapter that starts a fresh root when instrumented. Ignore visitor context, sampling decisions and baggage. Inject only a new [W3C traceparent](https://opentelemetry.io/docs/concepts/context-propagation/) for an actual trusted fetch. A [service binding](https://vercel.com/docs/services/bindings) grants network access, not caller authentication. Never return trace IDs. Preserve cancellation and deadlines: 2.5 s upstream, 2 s in the [Go lifecycle](../go/internal/api/middleware.go), 750 ms for an actual [history read](../go/internal/api/handler.go).
 

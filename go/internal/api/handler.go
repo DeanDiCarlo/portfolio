@@ -62,7 +62,19 @@ func NewHandler(s observatory.Snapshot) http.Handler {
 }
 
 func NewHandlerWithOptions(s observatory.Snapshot, opts Options) http.Handler {
-	return lifecycle(routes(s, opts), slog.Default(), 2*time.Second, &limiter{}, opts.Signals)
+	return newHandler(s, opts, &limiter{})
+}
+
+// NewSyntheticHistoryHandler gives both paths the same request budget.
+// Only authenticated synthetic requests can reach the instrumented handler.
+func NewSyntheticHistoryHandler(s observatory.Snapshot, ordinary Options, synthetic Options, environment, token string) http.Handler {
+	limit := &limiter{}
+	ordinary.Signals = nil
+	return WithSyntheticHistory(newHandler(s, ordinary, limit), newHandler(s, synthetic, limit), environment, token)
+}
+
+func newHandler(s observatory.Snapshot, opts Options, limit *limiter) http.Handler {
+	return lifecycle(routes(s, opts), slog.Default(), 2*time.Second, limit, opts.Signals)
 }
 
 func routes(s observatory.Snapshot, opts Options) *http.ServeMux {
