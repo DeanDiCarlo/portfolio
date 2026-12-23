@@ -241,12 +241,12 @@ test("eligible preview history sends only fresh context and the independent upst
   const getTracer = t.mock.fn(() => local.tracing.tracer);
   const fetcher = t.mock.fn(() => Response.json(syntheticAvailable));
   await assertResponse(await syntheticHistoryResponse(syntheticRequest(), "portfolio", syntheticProjects, {
-    binding: origin + "/internal/", fetcher,
+    binding: origin + "/", fetcher,
   }, syntheticConfig(getTracer)), syntheticAvailable);
   assert.equal(getTracer.mock.callCount(), 1);
   assert.equal(fetcher.mock.callCount(), 1);
   const [url, options] = fetcher.mock.calls[0].arguments;
-  assert.equal(url.href, origin + "/internal/api/v1/projects/portfolio/history");
+  assert.equal(url.href, origin + "/api/v1/projects/portfolio/history");
   assert.equal(options.cache, "no-store");
   assert.equal(options.redirect, "error");
   const client = await finished(local, "available", { upstreamStatus: 200 });
@@ -277,6 +277,7 @@ test("ineligible requests keep ordinary history behavior and leave the tracer la
     ["encoded path", syntheticRequest({ url: syntheticPath.replace("/portfolio/", "/%70ortfolio/") })],
     ["trailing slash", syntheticRequest({ url: syntheticPath + "/" })],
     ["different slug", syntheticRequest(), {}, origin, "zeta"],
+    ["unexpected binding path", syntheticRequest(), {}, origin + "/internal/"],
     ["cross origin", syntheticRequest(), {}, "https://other.invalid:8081"],
     ["cross port", syntheticRequest(), {}, "https://adapter.invalid:8082"],
     ["noncanonical pin", syntheticRequest(), { trustedOrigin: origin + "/" }],
@@ -299,7 +300,7 @@ test("ineligible requests keep ordinary history behavior and leave the tracer la
       await assertResponse(response, body);
       assert.equal(fetcher.mock.callCount(), 1);
       const [url, options] = fetcher.mock.calls[0].arguments;
-      assert.equal(url.origin, binding ?? "http://127.0.0.1:8082");
+      assert.equal(url.origin, binding ? new URL(binding).origin : "http://127.0.0.1:8082");
       assert.deepEqual(options.headers, { Accept: "application/json" });
     });
   }

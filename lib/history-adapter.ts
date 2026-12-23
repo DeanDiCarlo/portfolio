@@ -49,6 +49,7 @@ export function syntheticHistoryResponse(
   const token = request.headers.get(callerHeader);
   if (inbound.href !== inbound.origin + syntheticPath ||
       !destination || destination.origin !== trustedOrigin ||
+      destination.pathname !== "/api/v1/projects/portfolio/history" ||
       !validToken(callerToken) || !validToken(upstreamToken) || callerToken === upstreamToken ||
       !validToken(token) || !timingSafeEqual(Buffer.from(token, "hex"), Buffer.from(callerToken, "hex"))) {
     return historyResponse(request, slug, projects, ordinary);
