@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SpanKind, SpanStatusCode, TraceFlags } from "@opentelemetry/api";
-import { historyResponse } from "../lib/history-adapter.ts";
+import { historyResponse, syntheticHistoryResponse } from "../lib/history-adapter.ts";
 import { localTracing } from "./history-tracer.mjs";
 
 const origin = "https://adapter.invalid:8081";
@@ -214,4 +214,109 @@ test("cancellation and the 2.5 second timeout keep separate outcomes", async (t)
       await finished(local, outcome);
     });
   }
+});
+
+const syntheticPath = "https://site.invalid/api/observatory/portfolio/history";
+const syntheticProjects = [{ slug: "portfolio" }, ...projects];
+const syntheticAvailable = { ...available, slug: "portfolio" };
+const syntheticUnavailable = { ...unavailable, slug: "portfolio" };
+const callerToken = "a".repeat(64);
+const upstreamToken = "b".repeat(64);
+const callerHeader = "x-portfolio-synthetic";
+const upstreamHeader = "x-portfolio-synthetic-upstream";
+
+function syntheticRequest({ url = syntheticPath, method, token = callerToken } = {}) {
+  const request = new Request(url, { method, headers: visitorRequest().headers });
+  if (token !== null) request.headers.set(callerHeader, token);
+  request.headers.set(upstreamHeader, "c".repeat(64));
+  return request;
+}
+
+function syntheticConfig(getTracer, overrides) {
+  return { environment: "preview", trustedOrigin: origin, callerToken, upstreamToken, getTracer, ...overrides };
+}
+
+test("eligible preview history sends only fresh context and the independent upstream token", async (t) => {
+  const local = fixture(t);
+  const getTracer = t.mock.fn(() => local.tracing.tracer);
+  const fetcher = t.mock.fn(() => Response.json(syntheticAvailable));
+  await assertResponse(await syntheticHistoryResponse(syntheticRequest(), "portfolio", syntheticProjects, {
+    binding: origin + "/", fetcher,
+  }, syntheticConfig(getTracer)), syntheticAvailable);
+  assert.equal(getTracer.mock.callCount(), 1);
+  assert.equal(fetcher.mock.callCount(), 1);
+  const [url, options] = fetcher.mock.calls[0].arguments;
+  assert.equal(url.href, origin + "/api/v1/projects/portfolio/history");
+  assert.equal(options.cache, "no-store");
+  assert.equal(options.redirect, "error");
+  const client = await finished(local, "available", { upstreamStatus: 200 });
+  assert.deepEqual(options.headers, {
+    Accept: "application/json",
+    traceparent: `00-${client.traceId}-${client.spanId}-01`,
+    [upstreamHeader]: upstreamToken,
+  });
+});
+
+test("ineligible requests keep ordinary history behavior and leave the tracer lazy", async (t) => {
+  const duplicate = syntheticRequest();
+  duplicate.headers.append(callerHeader, callerToken);
+  for (const [name, request, overrides, binding = origin, slug = "portfolio"] of [
+    ["no config", syntheticRequest(), null],
+    ["production", syntheticRequest(), { environment: "production" }],
+    ["case mismatch", syntheticRequest(), { environment: "Preview" }],
+    ["missing marker", syntheticRequest({ token: null })],
+    ["wrong marker", syntheticRequest({ token: upstreamToken })],
+    ["duplicate markers", duplicate],
+    ["combined markers", syntheticRequest({ token: callerToken + "," + callerToken })],
+    ["invalid caller token", syntheticRequest(), { callerToken: callerToken.toUpperCase() }],
+    ["invalid upstream token", syntheticRequest(), { upstreamToken: upstreamToken + "\n" }],
+    ["identical tokens", syntheticRequest(), { upstreamToken: callerToken }],
+    ["HEAD", syntheticRequest({ method: "HEAD" })],
+    ["query", syntheticRequest({ url: syntheticPath + "?q=synthetic-query" })],
+    ["empty query", syntheticRequest({ url: syntheticPath + "?" })],
+    ["encoded path", syntheticRequest({ url: syntheticPath.replace("/portfolio/", "/%70ortfolio/") })],
+    ["trailing slash", syntheticRequest({ url: syntheticPath + "/" })],
+    ["different slug", syntheticRequest(), {}, origin, "zeta"],
+    ["unexpected binding path", syntheticRequest(), {}, origin + "/internal/"],
+    ["cross origin", syntheticRequest(), {}, "https://other.invalid:8081"],
+    ["cross port", syntheticRequest(), {}, "https://adapter.invalid:8082"],
+    ["noncanonical pin", syntheticRequest(), { trustedOrigin: origin + "/" }],
+    ["local fallback with matching pin", syntheticRequest(), { trustedOrigin: "http://127.0.0.1:8082" }, null],
+    ["invalid binding", syntheticRequest(), { trustedOrigin: undefined }, "invalid"],
+  ]) {
+    await t.test(name, async (t) => {
+      const getTracer = t.mock.fn();
+      const body = slug === "portfolio" ? syntheticAvailable : available;
+      const fetcher = t.mock.fn(() => Response.json(body));
+      const response = await syntheticHistoryResponse(request, slug, syntheticProjects, {
+        binding: binding ?? undefined, localPort: "8082", fetcher,
+      }, overrides === null ? undefined : syntheticConfig(getTracer, overrides));
+      assert.equal(getTracer.mock.callCount(), 0);
+      if (binding === "invalid") {
+        await assertResponse(response, syntheticUnavailable);
+        assert.equal(fetcher.mock.callCount(), 0);
+        return;
+      }
+      await assertResponse(response, body);
+      assert.equal(fetcher.mock.callCount(), 1);
+      const [url, options] = fetcher.mock.calls[0].arguments;
+      assert.equal(url.origin, binding ? new URL(binding).origin : "http://127.0.0.1:8082");
+      assert.deepEqual(options.headers, { Accept: "application/json" });
+    });
+  }
+});
+
+test("eligible preview history preserves fallback and does not retry", async (t) => {
+  const local = fixture(t);
+  const fetcher = t.mock.fn(() => { throw new Error("synthetic fetch failure"); });
+  const options = { binding: origin, fetcher };
+  await assertResponse(await syntheticHistoryResponse(syntheticRequest(), "portfolio", syntheticProjects, options,
+    syntheticConfig(() => local.tracing.tracer)), syntheticUnavailable);
+  assert.equal(fetcher.mock.callCount(), 1);
+  await finished(local, "upstream_unreachable");
+
+  await assertResponse(await syntheticHistoryResponse(syntheticRequest(), "portfolio", syntheticProjects, options,
+    syntheticConfig(() => { throw new Error("synthetic tracer initialization failure"); })), syntheticUnavailable);
+  assert.equal(fetcher.mock.callCount(), 2);
+  assert.deepEqual(fetcher.mock.calls[1].arguments[1].headers, { Accept: "application/json" });
 });

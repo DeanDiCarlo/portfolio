@@ -24,6 +24,7 @@ import (
 )
 
 func TestHistoryTraceLoopback(t *testing.T) {
+	t.Run("synthetic handoff", testSyntheticHandoff)
 	s, err := LoadSnapshot(strings.NewReader(testSnapshot))
 	if err != nil {
 		t.Fatal("could not load synthetic snapshot")
@@ -165,4 +166,34 @@ func TestHistoryTraceLoopback(t *testing.T) {
 	}
 	t.Logf("Checked %d HTTP measurements: %d sampled Node client-to-Go server edges, %d Go history children, and %d unsampled request.",
 		hist.DataPoints[0].Count, len(seen), len(reads), unsampled)
+}
+
+func testSyntheticHandoff(t *testing.T) {
+	var mu sync.Mutex
+	var visits []string
+	handler := func(name string) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get(syntheticRequestHeader) != "" || r.Header.Get(syntheticUpstreamHeader) != "" ||
+				(r.Header.Get(traceparentHeader) != "") != (name == "synthetic") {
+				t.Error("unexpected credential or trace context at handler")
+			}
+			mu.Lock()
+			visits = append(visits, name)
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			io.WriteString(w, `{"slug":"portfolio","status":"available","history":[]}`)
+		}
+	}
+	server := httptest.NewServer(WithSyntheticHistory(handler("ordinary"), handler("synthetic"), "preview", strings.Repeat("b", 64)))
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+	if err := exec.CommandContext(ctx, "node", "../../../tests/synthetic-handoff.mjs", server.URL).Run(); err != nil {
+		t.Fatal("synthetic handoff fixture failed", err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if strings.Join(visits, ",") != "ordinary,synthetic,ordinary" {
+		t.Fatal("expected only the request with both credentials to select synthetic handling")
+	}
 }

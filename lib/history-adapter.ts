@@ -1,9 +1,14 @@
+import { timingSafeEqual } from "node:crypto";
 import { ROOT_CONTEXT, SpanKind, SpanStatusCode, defaultTextMapSetter, trace, type Tracer } from "@opentelemetry/api";
 import { W3CTraceContextPropagator } from "@opentelemetry/core";
 import { historyURL, isJSON, parseHistory } from "./project-history.ts";
 
 const headers = { "Cache-Control": "no-store" };
 const route = "/api/observatory/[slug]/history";
+const syntheticSlug = "portfolio";
+const syntheticPath = "/api/observatory/portfolio/history";
+const callerHeader = "x-portfolio-synthetic";
+const upstreamHeader = "x-portfolio-synthetic-upstream";
 
 type Options = {
   binding?: string;
@@ -11,6 +16,51 @@ type Options = {
   tracing?: { tracer: Tracer; trustedOrigin: string };
   fetcher?: typeof fetch;
 };
+
+export type SyntheticHistoryConfig = {
+  environment: string;
+  trustedOrigin: string;
+  callerToken: string;
+  upstreamToken: string;
+  getTracer: () => Tracer | undefined;
+};
+
+function validToken(value: unknown): value is string {
+  return typeof value === "string" && value.length === 64 && /^[0-9a-f]+$/.test(value);
+}
+
+export function syntheticHistoryResponse(
+  request: Request,
+  slug: string,
+  projects: readonly { slug: string }[],
+  options: Omit<Options, "tracing">,
+  config?: SyntheticHistoryConfig,
+) {
+  const { binding, localPort, fetcher } = options;
+  const ordinary = { binding, localPort, fetcher };
+  if (config?.environment !== "preview" || request.method !== "GET" ||
+      slug !== syntheticSlug || !projects.some((entry) => entry.slug === slug) || !binding) {
+    return historyResponse(request, slug, projects, ordinary);
+  }
+
+  const inbound = new URL(request.url);
+  const destination = historyURL(slug, binding, undefined);
+  const { trustedOrigin, callerToken, upstreamToken } = config;
+  const token = request.headers.get(callerHeader);
+  if (inbound.href !== inbound.origin + syntheticPath ||
+      !destination || destination.origin !== trustedOrigin ||
+      destination.pathname !== "/api/v1/projects/portfolio/history" ||
+      !validToken(callerToken) || !validToken(upstreamToken) || callerToken === upstreamToken ||
+      !validToken(token) || !timingSafeEqual(Buffer.from(token, "hex"), Buffer.from(callerToken, "hex"))) {
+    return historyResponse(request, slug, projects, ordinary);
+  }
+
+  const tracer = observe(() => config.getTracer());
+  return readHistory(request, slug, projects, {
+    ...ordinary,
+    tracing: tracer ? { tracer, trustedOrigin } : undefined,
+  }, upstreamToken);
+}
 
 // Keep telemetry failures separate from fetch errors. Never retry the product request.
 function observe<T>(operation: () => T): T | undefined {
@@ -21,7 +71,17 @@ function observe<T>(operation: () => T): T | undefined {
   }
 }
 
-export async function historyResponse(request: Request, slug: string, projects: readonly { slug: string }[], options: Options) {
+export function historyResponse(request: Request, slug: string, projects: readonly { slug: string }[], options: Options) {
+  return readHistory(request, slug, projects, options);
+}
+
+async function readHistory(
+  request: Request,
+  slug: string,
+  projects: readonly { slug: string }[],
+  options: Options,
+  upstreamToken?: string,
+) {
   const { tracing } = options;
   const method = request.method === "HEAD" ? "HEAD" : "GET";
   const server = tracing ? observe(() => tracing.tracer.startSpan(`${method} ${route}`, {
@@ -55,7 +115,10 @@ export async function historyResponse(request: Request, slug: string, projects: 
         new W3CTraceContextPropagator().inject(trace.setSpan(ROOT_CONTEXT, client), carrier, defaultTextMapSetter);
         return carrier.traceparent;
       });
-      if (parent) outbound.traceparent = parent;
+      if (parent) {
+        outbound.traceparent = parent;
+        if (upstreamToken) outbound[upstreamHeader] = upstreamToken;
+      }
     }
 
     outcome = "upstream_unreachable";
