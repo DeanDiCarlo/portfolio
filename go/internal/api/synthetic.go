@@ -24,11 +24,16 @@ var (
 	nodeTraceparentPattern = regexp.MustCompile(`^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$`)
 )
 
+// SyntheticHistoryEnabled checks the configuration before allocating preview resources.
+func SyntheticHistoryEnabled(environment, upstreamToken string) bool {
+	return environment == "preview" && syntheticTokenPattern.MatchString(upstreamToken)
+}
+
 // WithSyntheticHistory routes authenticated preview traffic to synthetic. The
 // ordinary handler must be uninstrumented. A missing synthetic handler or
 // invalid configuration leaves only ordinary handling available.
 func WithSyntheticHistory(ordinary, synthetic http.Handler, environment, upstreamToken string) http.Handler {
-	enabled := synthetic != nil && environment == "preview" && syntheticTokenPattern.MatchString(upstreamToken)
+	enabled := synthetic != nil && SyntheticHistoryEnabled(environment, upstreamToken)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		clean := r.Clone(trace.ContextWithSpanContext(r.Context(), trace.SpanContext{}))

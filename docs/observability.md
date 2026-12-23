@@ -4,7 +4,9 @@ Implementation plan for [ADR 002](decisions/002-observability-architecture.md), 
 
 ## Local trace foundation
 
-Run `go -C go test -race ./internal/telemetry` with a C compiler. Only synthetic tests supply an in-process exporter. The API and snapshot CLI do not initialize the SDK. No endpoint, credentials or network receiver are needed. A nil exporter disables tracing. With an exporter, ambient `OTEL_RESOURCE_ATTRIBUTES` or `OTEL_SERVICE_NAME` disables initialization with a fixed error because the SDK merges environment resources. The caller retains the exporter on rejection.
+Run `go -C go test -race ./internal/telemetry ./cmd/api` with a C compiler. The API command's handler wiring requires explicit preview opt-in, a valid upstream token and a caller-supplied exporter factory. The executable starts with empty preview options. Synthetic tests inject an in-memory exporter and a separate fixture reader. Both handlers share one rate limit. Requests that pass the synthetic gate can use the trusted trace parent. Startup failure falls back to ordinary history, and trace shutdown follows HTTP drain with a two-second budget.
+
+No endpoint, credentials or network receiver are needed for these tests. With an exporter, ambient `OTEL_RESOURCE_ATTRIBUTES` or `OTEL_SERVICE_NAME` disables initialization with a fixed error because the SDK merges environment resources. The handler builder cleans up any factory-created exporter that tracer initialization rejects.
 
 The Go provider samples new roots and follows the sampling decision of a trusted parent. Its nonblocking queue holds 256 spans, with batches of up to 64 or a 200 ms wait, a 1 s export timeout and a 2 s shutdown wait. These are local test settings, not delivery guarantees or production budgets. Exporters must honor cancellation. Hosted delivery remains unverified.
 
