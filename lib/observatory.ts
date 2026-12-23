@@ -1,4 +1,4 @@
-import snapshot from "@/generated/observatory.json";
+import snapshot from "../generated/observatory.json" with { type: "json" };
 import type { ObservatoryEntry } from "@/lib/projects";
 
 export type ObservatoryProject = Omit<ObservatoryEntry, "activity"> & {
