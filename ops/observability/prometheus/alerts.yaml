@@ -1,0 +1,11 @@
+groups:
+  - name: portfolio-history
+    rules:
+      - alert: PortfolioHistoryReaderErrors
+        expr: sum(increase(portfolio_history_results_total{job="portfolio-api",portfolio_history_outcome="reader_error"}[5m])) >= 3
+        for: 2m
+        labels:
+          service: portfolio-api
+          severity: warning
+        annotations:
+          summary: Repeated history reader errors

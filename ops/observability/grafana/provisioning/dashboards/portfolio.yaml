@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: Portfolio local
+    type: file
+    allowUiUpdates: false
+    options:
+      path: /etc/portfolio/dashboards

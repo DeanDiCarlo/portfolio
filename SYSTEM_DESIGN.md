@@ -101,6 +101,8 @@ Future `/api/v1` capabilities include approved target observations, opt-in inspe
 
 A [local structured-log experiment](docs/observability.md#local-structured-log-evidence) projects a Go history request's terminal log into one OTLP record and checks its link to the sampled HTTP server span. The fixture exports after the response. A running log bridge and hosted log delivery remain separate decisions.
 
+The [local dashboard preview](docs/private-dashboards.md) queries synthetic Prometheus data from a loopback-only, authenticated Grafana instance. It shows HTTP request rate and latency alongside history outcomes and sample age. Prometheus evaluates one history-reader warning rule. Protected-preview ingestion and private dashboard acceptance still depend on hosted verification.
+
 For future scheduled work, propagate cancellation across goroutines, bound each run and distinguish missed runs from stale data. Do not instrument workers that do not exist.
 
 #### Public project health

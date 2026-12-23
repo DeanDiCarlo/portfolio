@@ -1,0 +1,43 @@
+rule_files: [alerts.yaml]
+evaluation_interval: 1m
+
+tests:
+  - name: reader errors fire after the hold and recover
+    interval: 1m
+    input_series:
+      - series: 'portfolio_history_results_total{job="portfolio-api",portfolio_history_outcome="reader_error"}'
+        values: '0 0 0 0 0 2 4 6 8 10 10 10 10 10 10 10'
+      - series: 'http_server_request_duration_seconds_count{job="portfolio-api",http_response_status_code="200",portfolio_request_outcome="success"}'
+        values: '0+10x15'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: PortfolioHistoryReaderErrors
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: PortfolioHistoryReaderErrors
+        exp_alerts:
+          - exp_labels: {service: portfolio-api, severity: warning}
+            exp_annotations: {summary: Repeated history reader errors}
+      - eval_time: 15m
+        alertname: PortfolioHistoryReaderErrors
+        exp_alerts: []
+  - name: optional history and an unrelated writer stay quiet
+    interval: 1m
+    input_series:
+      - series: 'portfolio_history_results_total{job="portfolio-api",portfolio_history_outcome="not_configured"}'
+        values: '0+10x10'
+      - series: 'portfolio_history_results_total{job="portfolio-api",portfolio_history_outcome="reader_error"}'
+        values: '0+0x10'
+      - series: 'portfolio_history_results_total{job="other-api",portfolio_history_outcome="reader_error"}'
+        values: '0+10x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PortfolioHistoryReaderErrors
+        exp_alerts: []
+  - name: idle or unobserved requests leave the alert inactive
+    interval: 1m
+    input_series: []
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: PortfolioHistoryReaderErrors
+        exp_alerts: []

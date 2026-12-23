@@ -1,0 +1,160 @@
+{
+  "uid": "portfolio-synthetic",
+  "title": "Portfolio operations (synthetic)",
+  "description": "Local synthetic history traffic. Each restart of the Prometheus fixture seeds a new 30-minute sample.",
+  "tags": [
+    "synthetic"
+  ],
+  "schemaVersion": 39,
+  "editable": false,
+  "time": {
+    "from": "now-45m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "HTTP request rate",
+      "description": "Synthetic Go history requests per second, grouped by terminal HTTP outcome.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "portfolio-synthetic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "portfolio-synthetic"
+          },
+          "expr": "sum by (portfolio_request_outcome) (rate(http_server_request_duration_seconds_count{job=\"portfolio-api\"}[5m]))",
+          "legendFormat": "{{portfolio_request_outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "HTTP p95 latency",
+      "description": "Estimated from five minutes of classic histogram buckets. Empty intervals have no latency estimate.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "portfolio-synthetic"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "portfolio-synthetic"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job=\"portfolio-api\"}[5m])))",
+          "legendFormat": "p95"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "History results",
+      "description": "Reader errors can coincide with HTTP 200. Counts here are rates by dependency outcome.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "portfolio-synthetic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "portfolio-synthetic"
+          },
+          "expr": "sum by (portfolio_history_outcome) (rate(portfolio_history_results_total{job=\"portfolio-api\"}[5m]))",
+          "legendFormat": "{{portfolio_history_outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Age of latest request sample",
+      "description": "The series goes blank when no sample remains within Prometheus lookback. Blank means unknown.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "portfolio-synthetic"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "portfolio-synthetic"
+          },
+          "expr": "time() - max(timestamp(http_server_request_duration_seconds_count{job=\"portfolio-api\"}))",
+          "legendFormat": "sample age"
+        }
+      ]
+    }
+  ]
+}

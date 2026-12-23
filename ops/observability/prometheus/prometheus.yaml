@@ -1,0 +1,5 @@
+global:
+  evaluation_interval: 1m
+
+rule_files:
+  - alerts.yaml
