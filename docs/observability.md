@@ -51,7 +51,7 @@ Allow only reviewed service name, environment and application version; fixed ope
 
 ## Local OTLP evidence
 
-Run `npm run test:otlp` after `npm ci` with Go 1.27.5 and Node 24. This CI check runs the [Node exporter](../tests/otlp-loopback.mjs) and [Go exporter](../go/internal/api/otlp_test.go) against a temporary loopback receiver. These two trace fixtures send OTLP/HTTP protobuf traces. The separate Go metric checks below also run under this command. No logs are exported. Only synthetic tests construct the transports. No account, database or external endpoint is needed.
+Run `npm run test:otlp` after `npm ci` with Go 1.27.5 and Node 24. This CI check runs the [Node exporter](../tests/otlp-loopback.mjs) and [Go exporter](../go/internal/api/otlp_test.go) against a temporary loopback receiver. These two trace fixtures send OTLP/HTTP protobuf traces. The Go metric and structured-log experiments below also run under this command. Only synthetic tests construct the transports. No account, database or external endpoint is needed.
 
 Observed on Node 24.21.0 and Go 1.27.5, omitting runner prefixes:
 
@@ -99,6 +99,21 @@ Thirty-two query values on the same route produced three OTLP streams. Adding a 
 Two independent cumulative providers with identical resources and labels produced overlapping intervals for all five stream identities. Replacing the provider created a new start time and the HTTP count went from three to two. These tests compare decoded streams from separate receivers, not stored backend samples. Do not join writers as one counter or interpret a reset as negative traffic.
 
 [Grafana Cloud's OTLP mapping](https://grafana.com/docs/grafana-cloud/send-data/otlp/otlp-format-considerations/) maps `service.name` to `job` without a namespace and `service.instance.id` to `instance`. The fixture sends only the fixed service name. Before hosted rollout, verify [single-writer semantics](https://opentelemetry.io/docs/specs/otel/metrics/data-model/#single-writer), reset handling, supported temporality and actual series growth. Neither adding instance identifiers nor assuming hosted delta conversion is approved by this test.
+
+## Local structured-log evidence
+
+Run `go -C go test -tags=integration -count=1 -v -run '^TestOTLPStructuredLogs$' ./internal/api` with Go 1.27.5, or use `npm run test:otlp`. The [fixture](../go/internal/api/otlp_logs_test.go) captures the existing Go terminal JSON log from a synthetic GET to the history route. A deliberately failing reader exercises the uncached fallback. After the handler returns, the fixture projects the terminal record into OTLP/HTTP protobuf and posts it once to `/v1/logs` on loopback.
+
+| Mode | API result | Terminal records decoded by receiver | Server span correlation |
+|---|---|---:|---|
+| Export off | HTTP 200, history unavailable | 0 | Absent |
+| Sampled, receiver accepts | HTTP 200, history unavailable | 1 | Exact trace and server span IDs |
+| Sampled, receiver returns 400 | HTTP 200, history unavailable | 1 | Exact trace and server span IDs |
+| Unsampled, receiver accepts | HTTP 200, history unavailable | 1 | Absent |
+
+Each request called the reader once and produced one local terminal record. The receiver checked the fixed service, scope and message, timestamp, severity, method, route template, HTTP status, duration and outcome. The payload omitted startup diagnostics, the generated request ID, the project slug, request canaries and supplied trace context. The sampled log pointed to the HTTP server span. The history child recorded the reader error separately. The 400 row counts a decoded, rejected record.
+
+The fixture uses an explicit post-response send with a bounded HTTP client. Live batching, saturation, retry, shutdown and backend ingestion remain unverified for logs.
 
 ## Local performance evidence
 

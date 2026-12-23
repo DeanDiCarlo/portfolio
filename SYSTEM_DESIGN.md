@@ -99,6 +99,8 @@ Future `/api/v1` capabilities include approved target observations, opt-in inspe
 
 [ADR 002](docs/decisions/002-observability-architecture.md) proposes tracing across the Next.js history adapter and private Go API. A [synthetic loopback test](docs/observability.md#local-trace-evidence) verifies parentage between the Node adapter and Go API. A [local OTLP experiment](docs/observability.md#local-otlp-evidence) checks the encoded trace and distinguishes receiver rejection from application failure. A [local metric comparison](docs/observability.md#local-metric-evidence) checks cumulative and delta exports, provider resets and overlapping writers. Neither deployed service enables application tracing or export. The [telemetry policy and verification plan](docs/observability.md) defines which fields may leave the process and how to verify delivery without depending on it. Keep backend access private. API activity cannot establish website uptime, portfolio progress or visitor behavior.
 
+A [local structured-log experiment](docs/observability.md#local-structured-log-evidence) projects a Go history request's terminal log into one OTLP record and checks its link to the sampled HTTP server span. The fixture exports after the response. A running log bridge and hosted log delivery remain separate decisions.
+
 For future scheduled work, propagate cancellation across goroutines, bound each run and distinguish missed runs from stale data. Do not instrument workers that do not exist.
 
 #### Public project health
