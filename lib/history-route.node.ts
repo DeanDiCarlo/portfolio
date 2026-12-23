@@ -6,6 +6,7 @@ type RouteOptions = {
   readBinding: () => { binding?: string; localPort?: string };
   fetcher?: typeof fetch;
   preview?: Omit<SyntheticHistoryConfig, "getTracer"> & {
+    afterResponse: (work: () => Promise<void>) => void;
     createExporter: Parameters<typeof createPreviewTraceRuntime>[0];
   };
 };
@@ -26,7 +27,15 @@ export function createHistoryGet({ projects, readBinding, fetcher, preview }: Ro
           },
         } : undefined);
     } finally {
-      await traceSession?.finish();
+      if (traceSession && preview) {
+        const session = traceSession;
+        try {
+          preview.afterResponse(() => session.finish());
+        } catch {
+          // Registration failed. Release resources without exporting or delaying the read.
+          void session.finish(false);
+        }
+      }
     }
   };
 }

@@ -44,12 +44,18 @@ function fixture(t, { preview, binding = { binding: origin }, fetcher, exporter 
   const fetchHistory = t.mock.fn(fetcher ?? (async (url) => Response.json({
     slug: url.pathname.split("/").at(-2), status: "available", history: [],
   })));
-  const get = createHistoryGet({
+  const pending = [];
+  const handler = createHistoryGet({
     projects: observatory.projects,
     readBinding: () => binding,
     fetcher: fetchHistory,
-    preview: { environment: "preview", trustedOrigin: origin, callerToken, upstreamToken, createExporter, ...preview },
+    preview: { environment: "preview", trustedOrigin: origin, callerToken, upstreamToken, createExporter, afterResponse: (work) => pending.push(work), ...preview },
   });
+  async function get(...args) {
+    const response = await handler(...args);
+    await Promise.all(pending.splice(0).map((work) => work()));
+    return response;
+  }
   return { get, exports, shutdown, createExporter, fetchHistory };
 }
 
@@ -202,4 +208,26 @@ test("stalled telemetry has a bounded wait and capacity, with recovery after cle
   assert.equal(local.createExporter.mock.callCount(), 5);
   callbacks.at(-1)({ code: ExportResultCode.SUCCESS });
   completeShutdown.at(-1)();
+});
+
+test("the response completes before the scheduled export starts", async (t) => {
+  const queue = [];
+  const local = fixture(t, { preview: { afterResponse: (work) => queue.push(work) } });
+  const response = await local.get(request(), params());
+  assert.equal(response.status, 200);
+  assert.equal(local.exports.length, 0);
+  assert.equal(queue.length, 1);
+  await queue[0]();
+  assert.equal(local.exports.length, 1);
+  assert.equal(local.shutdown.mock.callCount(), 1);
+});
+
+test("failed callback registration drops telemetry and releases capacity", async (t) => {
+  const local = fixture(t, { preview: { afterResponse() { throw Error("unavailable"); } } });
+  for (let i = 0; i < 5; i++) {
+    assert.equal((await local.get(request(), params())).status, 200);
+    await new Promise(setImmediate);
+  }
+  assert.equal(local.exports.length, 0);
+  assert.equal(local.shutdown.mock.callCount(), 5);
 });

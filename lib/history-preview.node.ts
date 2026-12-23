@@ -34,13 +34,13 @@ export function createPreviewTraceRuntime(createExporter: ExporterFactory) {
       const exporter = createExporter();
       return {
         tracer,
-        async finish() {
+        async finish(send = true) {
           let timer: ReturnType<typeof setTimeout> | undefined;
           const deadline = new Promise<void>((resolve) => {
             timer = setTimeout(resolve, exportBudgetMs);
           });
           const exported = new Promise<void>((resolve) => {
-            if (!spans.length) return resolve();
+            if (!send || !spans.length) return resolve();
             // Treat a thrown or reported export failure as a completed attempt.
             try {
               Promise.resolve(exporter.export(spans.splice(0), () => resolve())).catch(() => resolve());
