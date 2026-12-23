@@ -19,7 +19,13 @@ function visitorRequest(options = {}) {
       traceparent: `00-${visitorTrace}-${visitorParent}-00`,
       tracestate: "synthetic=private",
       baggage: "synthetic=visitor",
-      authorization: "Bearer synthetic-credential",
+      authorization: "Bearer synthetic-authorization",
+      cookie: "session=synthetic-session",
+      referer: "https://referrer.invalid/synthetic-referrer",
+      "user-agent": "synthetic-agent",
+      "x-forwarded-for": "192.0.2.1",
+      "x-request-id": "synthetic-request-id",
+      ...options.headers,
     },
   });
 }
@@ -38,6 +44,12 @@ async function assertResponse(response, body, status = 200) {
 
 function assertSpan(span, name, attributes, status = SpanStatusCode.UNSET) {
   assert.equal(span.name, name);
+  assert.deepEqual({ ...span.resource.attributes }, { "service.name": "portfolio-app" });
+  assert.deepEqual({ ...span.instrumentationScope }, {
+    name: "portfolio/history",
+    version: undefined,
+    schemaUrl: undefined,
+  });
   assert.deepEqual({ ...span.attributes }, attributes);
   assert.equal(span.status.code, status);
   assert.equal(span.status.message, undefined);
@@ -161,10 +173,20 @@ test("history adapter distinguishes safe upstream outcomes without exposing deta
   ]) {
     await t.test(name, async (t) => {
       const local = fixture(t);
-      await assertResponse(await historyResponse(visitorRequest(), "zeta", projects, {
-        binding: origin, tracing: local.tracing, fetcher,
+      const request = visitorRequest({
+        headers: { traceparent: `00-${visitorTrace}-${visitorParent}-01` },
+      });
+      request.headers.append("traceparent", "synthetic-malformed-parent");
+      const fetch = t.mock.fn(fetcher);
+      await assertResponse(await historyResponse(request, "zeta", projects, {
+        binding: origin, tracing: local.tracing, fetcher: fetch,
       }), unavailable);
-      await finished(local, outcome, { upstreamStatus });
+      assert.equal(fetch.mock.callCount(), 1);
+      const client = await finished(local, outcome, { upstreamStatus });
+      assert.deepEqual(fetch.mock.calls[0].arguments[1].headers, {
+        Accept: "application/json",
+        traceparent: `00-${client.traceId}-${client.spanId}-01`,
+      });
     });
   }
 });
