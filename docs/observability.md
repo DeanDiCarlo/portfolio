@@ -125,5 +125,6 @@ Approve [region](https://grafana.com/docs/grafana-cloud/platform/security-and-ac
 
 ## Acceptance
 
+- The [local dashboard and alert preview](private-dashboards.md) exercises query behavior and one alert lifecycle using synthetic samples.
 - **Instrumentation, 55% to 62%:** Require local behavior, privacy and failure checks plus approved hosted cross-service evidence, correlated sanitized logs, reconciled metrics, measured overhead and documented delivery loss accepted by the owner. Publish only reviewed synthetic findings. Local tests alone do not count.
 - **Private dashboards and alerts, 62% to 68%:** Verify private access, platform volume and latency, dependency outcomes and trace correlation, ingestion freshness, sampling, drops where measurable and quota usage. Version sanitized dashboards and alert definitions. Test firing, recovery and no-data behavior with synthetic scenarios. Idle API traffic says nothing about site uptime. No SLOs without baselines or external notifications without approval.

@@ -1,0 +1,33 @@
+name: deano-observability
+services:
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    entrypoint: ["/bin/sh", "/etc/portfolio/start.sh"]
+    volumes:
+      - ./prometheus:/etc/portfolio:ro
+    tmpfs:
+      - /prometheus:mode=1777
+    networks: [private]
+  grafana:
+    image: grafana/grafana:13.4.1
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_LOCAL_PASSWORD:?set a local Grafana password}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_SMTP_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3301:3000"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/etc/portfolio/dashboards:ro
+    tmpfs:
+      - /var/lib/grafana:uid=472,gid=0,mode=0750
+    networks: [private, preview]
+networks:
+  private:
+    internal: true
+  preview: {}

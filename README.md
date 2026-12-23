@@ -97,3 +97,5 @@ Use SemVer and record changes in the [changelog](CHANGELOG.md). Create annotated
 **Phase 4A:** Home links directly to case-study evidence. The Observatory groups open, completed, and frozen scopes. Four illustrated studies now pair decisions and limitations with an article index and closing scope summary. The visual milestone brings Portfolio to 48% of its reviewed scope.
 
 **Phase 4B:** The [portfolio](https://deandicarlo.vercel.app) runs on Vercel Hobby. Next.js on Node.js 24 is the only publicly routed service. Go 1.25 is private. Static reading does not depend on Go or a database. [Production verification](docs/launch.md#phase-4b-closeout) brings Portfolio from 48% to 55% of its reviewed scope. Next: OpenTelemetry instrumentation. Manual screen-reader testing remains open.
+
+**Phase 4 private observability:** [PR #30](https://github.com/DeanDiCarlo/portfolio/pull/30) closed the local metric experiment at `b74f193`. The [local dashboard and alert preview](docs/private-dashboards.md) uses synthetic metrics in Grafana and Prometheus. Hosted telemetry and dashboard acceptance remain open.
