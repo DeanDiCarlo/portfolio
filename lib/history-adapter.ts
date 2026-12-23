@@ -22,14 +22,14 @@ export type SyntheticHistoryConfig = {
   trustedOrigin: string;
   callerToken: string;
   upstreamToken: string;
-  getTracer: () => Tracer | undefined;
+  getTracer: () => Tracer | undefined | Promise<Tracer | undefined>;
 };
 
 function validToken(value: unknown): value is string {
   return typeof value === "string" && value.length === 64 && /^[0-9a-f]+$/.test(value);
 }
 
-export function syntheticHistoryResponse(
+export async function syntheticHistoryResponse(
   request: Request,
   slug: string,
   projects: readonly { slug: string }[],
@@ -55,7 +55,12 @@ export function syntheticHistoryResponse(
     return historyResponse(request, slug, projects, ordinary);
   }
 
-  const tracer = observe(() => config.getTracer());
+  let tracer: Tracer | undefined;
+  try {
+    tracer = await config.getTracer();
+  } catch {
+    // A tracer startup failure leaves the history read on its normal path.
+  }
   return readHistory(request, slug, projects, {
     ...ordinary,
     tracing: tracer ? { tracer, trustedOrigin } : undefined,
