@@ -2,17 +2,25 @@ import { Buffer } from "node:buffer";
 
 const endpoint = "https://otlp-gateway-prod-us-west-0.grafana.net/otlp";
 
-type PreviewOtlpConfig =
+type EnabledPreviewOtlpConfig = Readonly<{
+  status: "enabled";
+  tracesUrl: string;
+  getAuthorization: () => string;
+}>;
+
+const validated = new WeakSet<EnabledPreviewOtlpConfig>();
+
+export function isValidatedPreviewOtlpConfig(config: PreviewOtlpConfig): config is EnabledPreviewOtlpConfig {
+  return config.status === "enabled" && validated.has(config);
+}
+
+export type PreviewOtlpConfig =
   | { status: "disabled" }
   | {
       status: "invalid";
       diagnostic: "invalid_endpoint" | "invalid_instance_id" | "invalid_token";
     }
-  | {
-      status: "enabled";
-      tracesUrl: string;
-      getAuthorization: () => string;
-    };
+  | EnabledPreviewOtlpConfig;
 
 export function parsePreviewOtlpConfig(
   lookup: (key: string) => string | undefined,
@@ -35,10 +43,12 @@ export function parsePreviewOtlpConfig(
     return { status: "invalid", diagnostic: "invalid_token" };
   }
 
-  return {
+  const config = Object.freeze({
     status: "enabled",
     tracesUrl: `${endpoint}/v1/traces`,
     // Keep credentials in the closure so formatting the config cannot expose them.
     getAuthorization: () => `Basic ${Buffer.from(`${instanceId}:${token}`, "ascii").toString("base64")}`,
-  };
+  } as const);
+  validated.add(config);
+  return config;
 }

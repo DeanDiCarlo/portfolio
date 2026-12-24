@@ -21,6 +21,9 @@
     "@mdx-js/mdx": "^3.1.0",
     "@opentelemetry/api": "1.10.0",
     "@opentelemetry/core": "3.2.0",
+    "@opentelemetry/otlp-transformer": "0.303.0",
+    "@opentelemetry/resources": "3.2.0",
+    "@opentelemetry/sdk-trace": "3.2.0",
     "gray-matter": "^4.0.3",
     "lucide-react": "^0.577.0",
     "next": "16.5.2",
@@ -30,8 +33,6 @@
   },
   "devDependencies": {
     "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
-    "@opentelemetry/resources": "3.2.0",
-    "@opentelemetry/sdk-trace": "3.2.0",
     "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "^4.0.0",
     "@types/mdx": "^2.0.0",
