@@ -157,7 +157,7 @@ export function createPreviewOtlpExporterFactory(config: PreviewOtlpConfig): () 
               if (done) return;
               try {
                 const { partialSuccess } = ProtobufTraceSerializer.deserializeResponse(Buffer.concat(chunks, bytes));
-                if (partialSuccess?.rejectedSpans) return fail();
+                if (partialSuccess?.rejectedSpans || partialSuccess?.errorMessage) return fail();
               } catch {
                 return fail();
               }

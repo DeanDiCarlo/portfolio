@@ -271,6 +271,9 @@ test("receiver and connection failures are redacted and never retried or redirec
     ["partial rejection", (res) => res.end(Buffer.concat([
       Buffer.from([10, 4 + canary.length, 8, 1, 18, canary.length]), Buffer.from(canary),
     ]))],
+    ["collector warning", (res) => res.end(Buffer.concat([
+      Buffer.from([10, 2 + canary.length, 18, canary.length]), Buffer.from(canary),
+    ]))],
     ["malformed response", (res) => res.end(Buffer.from([10, 255]))],
     ["oversized response", (res) => res.end(Buffer.alloc(4097))],
     ["socket reset", (res) => res.destroy(new Error(canary))],
