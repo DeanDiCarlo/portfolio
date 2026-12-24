@@ -8,7 +8,7 @@ Run `go -C go test -race ./internal/telemetry ./cmd/api` with a C compiler. The 
 
 No endpoint, credentials or network receiver are needed for these tests. With an exporter, ambient `OTEL_RESOURCE_ATTRIBUTES` or `OTEL_SERVICE_NAME` disables initialization with a fixed error because the SDK merges environment resources. The handler builder cleans up any factory-created exporter that tracer initialization rejects.
 
-The Go provider samples new roots and follows the sampling decision of a trusted parent. Its nonblocking queue holds 256 spans, with batches of up to 64 or a 200 ms wait, a 1 s export timeout and a 2 s shutdown wait. These are local test settings, not delivery guarantees or production budgets. Exporters must honor cancellation. Hosted delivery remains unverified.
+The Go provider samples new roots and follows the sampling decision of a trusted parent. Its nonblocking queue holds 256 spans, with batches of up to 64 for the general provider and two for the synthetic preview, a 200 ms batch timer, a 1 s export timeout and a 2 s shutdown wait. These are local test settings, not delivery guarantees or production budgets. Exporters must honor cancellation. Hosted delivery remains unverified.
 
 ## Local Go HTTP instrumentation
 
