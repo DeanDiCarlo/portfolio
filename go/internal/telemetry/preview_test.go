@@ -3,6 +3,8 @@ package telemetry
 import (
 	"context"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
@@ -75,4 +77,35 @@ func TestNewPreviewTracerExportsSyntheticSpan(t *testing.T) {
 	if len(exported) != 1 || exported[0].Name != "synthetic preview" || !exported[0].SpanContext.IsSampled() {
 		t.Fatal("expected one sampled synthetic preview span")
 	}
+}
+
+func TestNewPreviewTracerExportsSingleSpanOnTimer(t *testing.T) {
+	clearResourceEnv(t)
+	synctest.Test(t, func(t *testing.T) {
+		exported := make(chan int, 1)
+		exporter := testExporter{export: func(_ context.Context, spans []sdktrace.ReadOnlySpan) error {
+			exported <- len(spans)
+			return nil
+		}}
+		tracer, shutdown, err := NewPreviewTracer(PreviewTraceConfig{Environment: "preview", SyntheticOnly: true}, exporter)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() {
+			if err := shutdown(); err != nil {
+				t.Error(err)
+			}
+		}()
+		_, span := tracer.Start(t.Context(), "synthetic preview")
+		start := time.Now()
+		span.End()
+		select {
+		case count := <-exported:
+			if count != 1 || time.Since(start) != 200*time.Millisecond {
+				t.Fatalf("exported %d spans after %v, want 1 after 200ms", count, time.Since(start))
+			}
+		case <-time.After(time.Second):
+			t.Fatal("single span did not export on the batch timer")
+		}
+	})
 }
