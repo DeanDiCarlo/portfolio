@@ -77,6 +77,14 @@ A separate 100 ms deadline canceled a stalled request and the next export succee
 
 The [Go queue test](../go/internal/telemetry/trace_test.go) blocked an in-memory exporter after one idle span arrived, then ended 300 more spans before releasing it. The 256-slot queue drained at shutdown in batches of at most 64. Observed: `ended=301 | exported=257 | missing=44`. This deliberate overload demonstrates bounded loss, not a network delivery rate. Local shutdown does not establish serverless delivery, persistence or production latency.
 
+### Node preview trace transport
+
+The [Node exporter factory](../lib/preview-otlp-exporter.node.ts) accepts an enabled result from the preview transport parser. It projects at most one sampled history server span and one related client span into OTLP/HTTP protobuf. The projection uses a fixed service and scope, GET operation names and route template, bounded outcomes and HTTP status codes, timing, and private correlation IDs. It drops batches outside the reviewed shape and discards unreviewed SDK metadata before encoding.
+
+Each attempt posts to the pinned HTTPS trace endpoint with a dedicated agent and a 225 ms deadline inside the history runtime's 250 ms post-response budget. Shutdown cancels pending I/O. Redirects, proxies and retries are disabled. Non-success responses, collector warnings, rejected spans, malformed or oversized replies, and connection failures produce a fixed failure result. The response body is capped at 4 KiB.
+
+Run `node --test tests/preview-otlp-exporter.test.mjs` to exercise the factory with synthetic credentials and a loopback socket in place of the TLS connection. The test decodes the batch, checks destination and parentage, and exercises failure, redaction and shutdown. The Next.js route still starts with ordinary history bindings. TLS handshakes and hosted delivery require separate verification.
+
 ## Local metric evidence
 
 Run `npm run test:otlp` with the prerequisites above. The [test writer](../go/internal/api/otlp_metrics_test.go) uses the official Go OTLP/HTTP metric exporter, manual collection and a loopback protobuf receiver. Tracing, exemplars and retries are off. The [reconciliation tests](../go/internal/api/metric_reconciliation_test.go) exercise the actual history handler. They check the exact resource, scope, label sets, units, monotonic integer counter, histogram boundaries, bucket totals and collection intervals.
