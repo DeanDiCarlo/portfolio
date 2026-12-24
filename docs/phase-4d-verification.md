@@ -16,7 +16,13 @@ Phase 4D.5a defines a server-only configuration contract. Local tests supply a l
 
 Check both activation flags before looking up credentials. Ignore ambient OTLP destinations and headers. Only construct Basic authorization for the pinned trace destination ending in `/otlp/v1/traces`. Never log the header, token or instance ID. Keep the Grafana token separate from both synthetic request credentials. A valid transport configuration alone cannot authorize a request.
 
-Before enabling export, restrict credentials to the reviewed preview branch and verify the deployment environment. A staged production build still fails the preview check. Verify the token's scope and expiry privately, record a revocation plan, and budget against Free allowances even during a trial.
+The existing transport variables cover all preview branches. Other preview builds can access them. Prefer branch-specific secrets and restrict activation to the reviewed branch. A staged production build still fails the preview check. Verify the token's scope and expiry privately, record a revocation plan, and budget against Free allowances even during a trial.
+
+## First hosted trace
+
+Keep the switch unset during review. Require the exact Git branch `feat/protected-trace-preview` in `VERCEL_GIT_COMMIT_REF` in both services. Scope the switch and new synthetic settings to that preview branch. Generate separate random 32-byte credentials encoded as lowercase hexadecimal for `PORTFOLIO_SYNTHETIC_CALLER_TOKEN` and `PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN`. Set `PORTFOLIO_SYNTHETIC_TRUSTED_ORIGIN` from the independently verified private Go service origin. Never derive trust from incoming request headers.
+
+After preflight and revision approval, allow one authenticated synthetic GET of the Portfolio history endpoint with no retries. Expect an empty available history from the fixture and four connected spans (Node server, Node client, Go server and history read). Check private Tempo results within five minutes. Record missing spans without repeating the request. Remove the switch and retire the enabled deployment after the window. A successful trace alone cannot close the metrics or logs milestones.
 
 ## Preflight
 
