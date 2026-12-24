@@ -80,7 +80,7 @@ func main() {
 		os.Exit(1)
 	}
 	slog.Info("Observatory API listening", "address", ln.Addr().String())
-	if err := serveAPI(ctx, server, ln, 5*time.Second, snapshot, opts, previewOptions{}); err != nil {
+	if err := serveAPI(ctx, server, ln, 5*time.Second, snapshot, opts, loadPreviewOptions(os.Getenv)); err != nil {
 		slog.Error("serve API", "error", err)
 		os.Exit(1)
 	}

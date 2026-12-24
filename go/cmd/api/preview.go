@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/DeanDiCarlo/portfolio/go/internal/api"
+	"github.com/DeanDiCarlo/portfolio/go/internal/history"
 	"github.com/DeanDiCarlo/portfolio/go/internal/observatory"
 	"github.com/DeanDiCarlo/portfolio/go/internal/telemetry"
 	"go.opentelemetry.io/otel/metric/noop"
@@ -24,6 +25,35 @@ type previewOptions struct {
 	// The local factory must honor cancellation. Ownership of a returned
 	// exporter transfers to the caller even if initialization fails.
 	newExporter func(context.Context) (sdktrace.SpanExporter, error)
+}
+
+func loadPreviewOptions(lookup func(string) string) previewOptions {
+	if lookup("VERCEL_ENV") != "preview" ||
+		lookup("VERCEL_GIT_COMMIT_REF") != "feat/protected-trace-preview" ||
+		lookup("PORTFOLIO_PREVIEW_TRACES") != "enabled" {
+		return previewOptions{}
+	}
+
+	upstreamToken := lookup("PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN")
+	if !api.SyntheticHistoryEnabled("preview", upstreamToken) {
+		slog.Warn("invalid synthetic preview trace configuration")
+		return previewOptions{}
+	}
+
+	transport, err := telemetry.ParsePreviewTraceTransportConfig(lookup)
+	if err != nil || !transport.Enabled() {
+		slog.Warn("invalid synthetic preview trace configuration")
+		return previewOptions{}
+	}
+
+	return previewOptions{
+		trace:         telemetry.PreviewTraceConfig{Environment: "preview", SyntheticOnly: true},
+		upstreamToken: upstreamToken,
+		history: func(context.Context, string) ([]history.Entry, error) {
+			return nil, nil
+		},
+		newExporter: telemetry.PreviewTraceExporterFactory(transport),
+	}
 }
 
 func serveAPI(ctx context.Context, server *http.Server, ln net.Listener, grace time.Duration, snapshot observatory.Snapshot, opts api.Options, preview previewOptions) error {
