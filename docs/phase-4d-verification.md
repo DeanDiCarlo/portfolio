@@ -31,6 +31,10 @@ After preflight and revision approval, allow one authenticated synthetic GET of 
 3. Keep Grafana reads owner-only, with no anonymous sharing. Scope write-only credentials to the test stack and approved signals. Keep them in server-only preview configuration. Review decoded local payloads against the [export allowlist](observability.md#signals-and-privacy), including resources, span events, metric labels and exemplars, and log bodies. Use synthetic canaries and verify they are absent along with raw slugs, URLs, headers, visitor context and credentials.
 4. Run the established loopback checks with Node 24, Go 1.27.5 and installed npm dependencies. Use `npm run test:tracing` and `npm run test:otlp`. Establish disabled and failing baselines before sending hosted signals. Confirm bounded queues, deadlines and retries, and that remote delivery does not hold the response open. Use only the fixture paths and fault controls verified on the candidate revision. Mark unavailable scenarios as unverified.
 
+## Diagnosing missing Go spans
+
+For an approved run, compare the sampled Go request log with the private exporter worker’s fixed stage messages. An `attempt` precedes HTTP dispatch. A subsequent `acknowledged` means the receiver returned a successful OTLP response. Confirm ingestion separately in Tempo. A transport, HTTP, read or incomplete result narrows the failure stage. Missing messages alone cannot prove function suspension. Never send a second request to force a flush.
+
 ## Synthetic test matrix
 
 | Case | Expected evidence |
