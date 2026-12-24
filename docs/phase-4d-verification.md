@@ -2,6 +2,22 @@
 
 This runbook describes expected evidence for an owner-approved synthetic test on a protected Vercel Hobby preview. The planned test sends approved signals from the Next.js history adapter and private Go API directly to Grafana Cloud Free over OTLP/HTTP protobuf and HTTPS. Hosted results are pending. See [ADR 002](decisions/002-observability-architecture.md) and the [private observability guide](observability.md).
 
+## Preview trace configuration
+
+Phase 4D.5a defines a server-only configuration contract. Local tests supply a lookup function with synthetic values. The parsers do not activate either runtime.
+
+| Input | Required value |
+| --- | --- |
+| `VERCEL_ENV` | Exactly `preview` |
+| `PORTFOLIO_PREVIEW_TRACES` | Exactly `enabled` |
+| `PORTFOLIO_OTLP_ENDPOINT` | Exact HTTPS base URL for the reviewed Grafana Cloud US West gateway, ending in `/otlp` |
+| `PORTFOLIO_OTLP_INSTANCE_ID` | 1 to 20 decimal digits with no leading zero |
+| `PORTFOLIO_OTLP_TOKEN` | Stack-scoped token with only `traces:write`, 1 to 4096 printable ASCII characters excluding spaces |
+
+Check both activation flags before looking up credentials. Ignore ambient OTLP destinations and headers. Only construct Basic authorization for the pinned trace destination ending in `/otlp/v1/traces`. Never log the header, token or instance ID. Keep the Grafana token separate from both synthetic request credentials. A valid transport configuration alone cannot authorize a request.
+
+Before enabling export, restrict credentials to the reviewed preview branch and verify the deployment environment. A staged production build still fails the preview check. Verify the token's scope and expiry privately, record a revocation plan, and budget against Free allowances even during a trial.
+
 ## Preflight
 
 1. Confirm owner approval for the exact deployment revision. Document the test window, signal set, fixture cases, traffic and retry ceilings, and rollback revision. Confirm Vercel Hobby and Grafana Cloud Free can complete the run at **$0 additional spend**. Check current account limits, remaining allowances, retention, region and processing terms. Include function usage, ingestion bytes, active series and series churn in the budget. Start only if the maximum planned usage leaves headroom within both free allowances and no trial, paid feature, overage or automatic upgrade is required.

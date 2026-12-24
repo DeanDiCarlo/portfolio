@@ -96,6 +96,7 @@ Step 5 adds [opt-in import history](docs/observatory.md#optional-import-history)
 Future `/api/v1` capabilities include approved target observations, opt-in inspection (`POST /inspections` and caller-bound `GET /inspections/{handle}`), consent-gated `POST /events`, and a separate voluntary `POST /introductions`. These are not part of the implemented contract.
 
 #### Private observability
+The [preview trace configuration contract](docs/phase-4d-verification.md#preview-trace-configuration) applies to both Node and Go. Both parsers require explicit preview opt-in before credential lookup and pin the trace gateway. Neither parser activates export.
 
 The Node history route supplies no preview configuration by default. Local tests inject a request-scoped tracer factory and a post-response scheduler. Each route instance permits four concurrent sessions with two spans each. Cleanup waits up to 250 ms after the response. Unsettled exports or shutdowns retain their slots, so sustained stalls can disable tracing while ordinary history reads continue. Failed scheduling drops the spans. Hosted callback execution and delivery remain unverified.
 
