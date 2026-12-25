@@ -34,7 +34,7 @@ func TestPreviewDiagnostics(t *testing.T) {
 			t.Fatal("unexpected export result")
 		}
 		lines := strings.Split(strings.TrimSpace(logs.String()), "\n")
-		if len(lines) != 2 || !strings.HasSuffix(lines[0], "stage=attempt") || !strings.HasSuffix(lines[1], "stage="+tc.stage) || strings.Contains(logs.String(), previewCanary) || strings.Contains(logs.String(), e.config.Authorization()) || strings.Contains(logs.String(), e.config.TraceURL()) {
+		if !hasExportStages(lines, tc.stage) || strings.Contains(logs.String(), previewCanary) || strings.Contains(logs.String(), e.config.Authorization()) || strings.Contains(logs.String(), e.config.TraceURL()) {
 			t.Fatal("unexpected preview diagnostics")
 		}
 	}
@@ -65,7 +65,20 @@ func TestPreviewTimeoutAfterBatchReceipt(t *testing.T) {
 		t.Fatal("expected one received batch and a bounded export failure")
 	}
 	lines := strings.Split(strings.TrimSpace(logs.String()), "\n")
-	if len(lines) != 2 || !strings.HasSuffix(lines[0], "stage=attempt") || !strings.HasSuffix(lines[1], "stage=transport_failure") {
+	if !hasExportStages(lines, "transport_failure") {
 		t.Fatal("missing response must not be recorded as acknowledgment")
 	}
+}
+
+func hasExportStages(lines []string, result string) bool {
+	want := []string{"attempt", "connected", "request_written", result}
+	if len(lines) != len(want) {
+		return false
+	}
+	for i, stage := range want {
+		if !strings.HasSuffix(lines[i], "stage="+stage) {
+			return false
+		}
+	}
+	return true
 }

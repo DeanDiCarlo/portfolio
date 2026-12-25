@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptrace"
 	"time"
 
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -103,7 +104,19 @@ func (e *previewTraceExporter) ExportSpans(ctx context.Context, spans []sdktrace
 	req.Header.Set("Authorization", e.config.Authorization())
 	// Only fixed diagnostics on the exporter worker. Never include request or receiver data.
 	e.logger.Info("preview trace export", "stage", "attempt")
-	resp, err := e.client.Do(req)
+	// Neither callback proves remote receipt. WroteRequest may precede a
+	// buffered network flush. Keep callback data out of diagnostics.
+	events := &httptrace.ClientTrace{
+		GotConn: func(httptrace.GotConnInfo) {
+			e.logger.Info("preview trace export", "stage", "connected")
+		},
+		WroteRequest: func(info httptrace.WroteRequestInfo) {
+			if info.Err == nil {
+				e.logger.Info("preview trace export", "stage", "request_written")
+			}
+		},
+	}
+	resp, err := e.client.Do(req.WithContext(httptrace.WithClientTrace(ctx, events)))
 	if err != nil {
 		e.logger.Warn("preview trace export", "stage", "transport_failure")
 		return previewRequestError(ctx)

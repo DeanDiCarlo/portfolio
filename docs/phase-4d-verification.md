@@ -33,7 +33,7 @@ After preflight and revision approval, allow one authenticated synthetic GET of 
 
 ## Diagnosing missing Go spans
 
-For an approved run, compare the sampled Go request log with the private exporter worker’s fixed stage messages. An `attempt` precedes HTTP dispatch. A subsequent `acknowledged` means the receiver returned a successful OTLP response. Confirm ingestion separately in Tempo. A transport, HTTP, read or incomplete result narrows the failure stage. Missing messages alone cannot prove function suspension. Never send a second request to force a flush.
+For an approved run, compare the sampled Go request log with the private exporter worker’s fixed stage messages. An `attempt` precedes HTTP dispatch. The transport reports `connected` when it obtains a connection and `request_written` when the local write finishes without error. Buffered bytes may still be pending. Neither event confirms receipt. A subsequent `acknowledged` means the receiver returned a successful OTLP response. Confirm ingestion separately in Tempo. A transport, HTTP, read or incomplete result narrows the failure stage. Missing messages alone cannot prove function suspension. Never send a second request to force a flush.
 
 ## Synthetic test matrix
 
