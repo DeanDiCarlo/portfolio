@@ -37,6 +37,60 @@ func previewRequest(method, suffix, token string) *http.Request {
 	return r
 }
 
+func previewEnv() map[string]string {
+	return map[string]string{
+		"VERCEL_ENV":                         "preview",
+		"VERCEL_GIT_COMMIT_REF":              "feat/protected-trace-preview",
+		"PORTFOLIO_PREVIEW_TRACES":           "enabled",
+		"PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN": strings.Repeat("b", 64),
+		"PORTFOLIO_OTLP_ENDPOINT":            "https://otlp-gateway-prod-us-west-0.grafana.net/otlp",
+		"PORTFOLIO_OTLP_INSTANCE_ID":         "123",
+		"PORTFOLIO_OTLP_TOKEN":               "synthetic-collector-token",
+	}
+}
+
+func TestLoadPreviewOptionsDisabled(t *testing.T) {
+	for _, tc := range []struct {
+		name, key, value string
+		gatesClosed      bool
+	}{
+		{"production", "VERCEL_ENV", "production", true},
+		{"noncanonical preview", "VERCEL_ENV", "Preview", true},
+		{"missing branch", "VERCEL_GIT_COMMIT_REF", "", true},
+		{"other branch", "VERCEL_GIT_COMMIT_REF", "main", true},
+		{"branch suffix", "VERCEL_GIT_COMMIT_REF", "feat/protected-trace-preview ", true},
+		{"missing opt-in", "PORTFOLIO_PREVIEW_TRACES", "", true},
+		{"noncanonical opt-in", "PORTFOLIO_PREVIEW_TRACES", "Enabled", true},
+		{"missing upstream token", "PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN", "", false},
+		{"uppercase upstream token", "PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN", strings.Repeat("B", 64), false},
+		{"short upstream token", "PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN", strings.Repeat("b", 63), false},
+		{"unapproved endpoint", "PORTFOLIO_OTLP_ENDPOINT", "https://unapproved.invalid/otlp", false},
+		{"missing instance ID", "PORTFOLIO_OTLP_INSTANCE_ID", "", false},
+		{"missing collector token", "PORTFOLIO_OTLP_TOKEN", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			env := previewEnv()
+			env[tc.key] = tc.value
+			preview := loadPreviewOptions(func(key string) string {
+				switch key {
+				case "VERCEL_ENV", "VERCEL_GIT_COMMIT_REF", "PORTFOLIO_PREVIEW_TRACES":
+				default:
+					if tc.gatesClosed {
+						t.Fatalf("lookup %q with activation gate closed", key)
+					}
+					if _, known := env[key]; !known {
+						t.Fatalf("unexpected lookup %q", key)
+					}
+				}
+				return env[key]
+			})
+			if preview.newExporter != nil || preview.history != nil || preview.trace.SyntheticOnly || preview.upstreamToken != "" {
+				t.Fatal("invalid configuration enabled synthetic preview")
+			}
+		})
+	}
+}
+
 func TestPreviewMixedTraffic(t *testing.T) {
 	t.Setenv("OTEL_RESOURCE_ATTRIBUTES", "")
 	t.Setenv("OTEL_SERVICE_NAME", "")
@@ -45,13 +99,24 @@ func TestPreviewMixedTraffic(t *testing.T) {
 		t.Fatal(err)
 	}
 	exporter := &previewExporter{}
-	preview := previewConfig()
+	env := previewEnv()
+	preview := loadPreviewOptions(func(key string) string {
+		value, ok := env[key]
+		if !ok {
+			t.Fatalf("unexpected lookup %q", key)
+		}
+		return value
+	})
+	if preview.newExporter == nil || preview.history == nil {
+		t.Fatal("valid configuration did not wire the exporter and synthetic reader")
+	}
 	preview.newExporter = func(context.Context) (sdktrace.SpanExporter, error) { return exporter, nil }
-	preview.history = func(ctx context.Context, _ string) ([]history.Entry, error) {
+	syntheticHistory := preview.history
+	preview.history = func(ctx context.Context, slug string) ([]history.Entry, error) {
 		if !trace.SpanContextFromContext(ctx).IsSampled() {
 			t.Error("synthetic reader missing sampled span")
 		}
-		return nil, nil
+		return syntheticHistory(ctx, slug)
 	}
 	opts := api.Options{History: func(ctx context.Context, _ string) ([]history.Entry, error) {
 		if trace.SpanContextFromContext(ctx).IsValid() {
@@ -76,6 +141,9 @@ func TestPreviewMixedTraffic(t *testing.T) {
 		if rec.Code != 200 || rec.Header().Get("Cache-Control") != "no-store" ||
 			(tc.method != "HEAD" && !strings.Contains(rec.Body.String(), `"status":"`+tc.status+`"`)) {
 			t.Fatalf("%s %s: response = %d %s", tc.method, tc.suffix, rec.Code, rec.Body.String())
+		}
+		if tc.status == "available" && !strings.Contains(rec.Body.String(), `"history":[]`) {
+			t.Fatalf("synthetic response did not contain empty history: %s", rec.Body.String())
 		}
 	}
 	if err := shutdown(); err != nil {

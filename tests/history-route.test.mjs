@@ -4,6 +4,7 @@ import { SpanKind, trace } from "@opentelemetry/api";
 import { ExportResultCode } from "@opentelemetry/core";
 import { GET, runtime } from "../app/api/observatory/[slug]/history/route.ts";
 import { createHistoryGet } from "../lib/history-route.node.ts";
+import { isValidatedPreviewOtlpConfig } from "../lib/preview-otlp.node.ts";
 import { observatory } from "../lib/observatory.ts";
 
 const site = "https://preview.invalid";
@@ -31,7 +32,21 @@ function params(slug = "portfolio") {
   return { params: Promise.resolve({ slug }) };
 }
 
-function fixture(t, { preview, binding = { binding: origin }, fetcher, exporter } = {}) {
+function fixture(t, { env, fetcher, exporter, afterResponse } = {}) {
+  const values = {
+    OBSERVATORY_API_URL: origin,
+    VERCEL_ENV: "preview",
+    VERCEL_GIT_COMMIT_REF: "feat/protected-trace-preview",
+    PORTFOLIO_PREVIEW_TRACES: "enabled",
+    PORTFOLIO_SYNTHETIC_TRUSTED_ORIGIN: origin,
+    PORTFOLIO_SYNTHETIC_CALLER_TOKEN: callerToken,
+    PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN: upstreamToken,
+    PORTFOLIO_OTLP_ENDPOINT: "https://otlp-gateway-prod-us-west-0.grafana.net/otlp",
+    PORTFOLIO_OTLP_INSTANCE_ID: "12345",
+    PORTFOLIO_OTLP_TOKEN: "synthetic-canary",
+    ...env,
+  };
+  const lookup = t.mock.fn((key) => values[key]);
   const exports = [];
   const shutdown = t.mock.fn(async () => {});
   const createExporter = t.mock.fn(exporter ?? (() => ({
@@ -47,47 +62,64 @@ function fixture(t, { preview, binding = { binding: origin }, fetcher, exporter 
   const pending = [];
   const handler = createHistoryGet({
     projects: observatory.projects,
-    readBinding: () => binding,
+    lookup,
     fetcher: fetchHistory,
-    preview: { environment: "preview", trustedOrigin: origin, callerToken, upstreamToken, createExporter, afterResponse: (work) => pending.push(work), ...preview },
+    afterResponse: afterResponse ?? ((work) => pending.push(work)),
+    exporterFactory(config) {
+      assert.ok(isValidatedPreviewOtlpConfig(config));
+      return createExporter;
+    },
   });
   async function get(...args) {
     const response = await handler(...args);
     await Promise.all(pending.splice(0).map((work) => work()));
     return response;
   }
-  return { get, exports, shutdown, createExporter, fetchHistory };
+  return { get, exports, shutdown, createExporter, fetchHistory, lookup };
 }
 
-test("the exported Next GET is Node-only and uses ordinary runtime bindings", async (t) => {
+test("the Next GET export uses the Node runtime", () => {
   assert.equal(runtime, "nodejs");
-  const previous = process.env.OBSERVATORY_API_URL;
-  process.env.OBSERVATORY_API_URL = origin;
-  t.after(() => {
-    if (previous === undefined) delete process.env.OBSERVATORY_API_URL;
-    else process.env.OBSERVATORY_API_URL = previous;
-  });
-  const fetchHistory = t.mock.method(globalThis, "fetch", async () => Response.json(unavailable));
-  const response = await GET(request(), params());
-  assert.equal(response.headers.get("cache-control"), "no-store");
-  assert.deepEqual(await response.json(), unavailable);
-  assert.deepEqual(fetchHistory.mock.calls[0].arguments[1].headers, ordinaryHeaders);
-  assert.equal((await GET(request(), params("unknown"))).status, 404);
-  assert.equal(fetchHistory.mock.callCount(), 1);
+  assert.equal(typeof GET, "function");
+});
+
+test("the three exact deployment gates precede all trace configuration reads", async (t) => {
+  for (const env of [
+    { VERCEL_ENV: "production" },
+    { VERCEL_ENV: undefined },
+    { VERCEL_GIT_COMMIT_REF: undefined },
+    { VERCEL_GIT_COMMIT_REF: "refs/heads/feat/protected-trace-preview" },
+    { VERCEL_GIT_COMMIT_REF: "main" },
+    { PORTFOLIO_PREVIEW_TRACES: undefined },
+    { PORTFOLIO_PREVIEW_TRACES: "enabled " },
+  ]) {
+    const local = fixture(t, { env });
+    const response = await local.get(request(), params());
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.deepEqual(await response.json(), { slug: "portfolio", status: "available", history: [] });
+    assert.deepEqual(local.fetchHistory.mock.calls[0].arguments[1].headers, ordinaryHeaders);
+    assert.equal(local.createExporter.mock.callCount(), 0);
+    assert.ok(local.lookup.mock.calls.every(({ arguments: [key] }) =>
+      !key.startsWith("PORTFOLIO_") || key === "PORTFOLIO_PREVIEW_TRACES"));
+  }
 });
 
 test("ineligible requests never construct an exporter", async (t) => {
   for (const [name, configuration, input, slug, fetches] of [
-    ["production", { preview: { environment: "production" } }, {}, "portfolio", 1],
     ["HEAD", {}, { method: "HEAD" }, "portfolio", 1],
     ["wrong credential", {}, { token: "f".repeat(64) }, "portfolio", 1],
     ["query", {}, { url: site + path + "?visitor=synthetic" }, "portfolio", 1],
     ["different project", {}, { url: site + path.replace("portfolio", "finsight") }, "finsight", 1],
     ["unknown project", {}, {}, "missing", 0],
-    ["loopback fallback", { binding: { localPort: "8080" } }, {}, "portfolio", 1],
-    ["different destination", { binding: { binding: "https://other.invalid" } }, {}, "portfolio", 1],
-    ["wrong upstream path", { binding: { binding: origin + "/nested" } }, {}, "portfolio", 1],
-    ["same credentials", { preview: { upstreamToken: callerToken } }, {}, "portfolio", 1],
+    ["loopback fallback", { env: { OBSERVATORY_API_URL: undefined, OBSERVATORY_API_PORT: "8080" } }, {}, "portfolio", 1],
+    ["different destination", { env: { OBSERVATORY_API_URL: "https://other.invalid" } }, {}, "portfolio", 1],
+    ["wrong upstream path", { env: { OBSERVATORY_API_URL: origin + "/nested" } }, {}, "portfolio", 1],
+    ["same credentials", { env: { PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN: callerToken } }, {}, "portfolio", 1],
+    ["missing trusted origin", { env: { PORTFOLIO_SYNTHETIC_TRUSTED_ORIGIN: undefined } }, {}, "portfolio", 1],
+    ["uppercase caller credential", { env: { PORTFOLIO_SYNTHETIC_CALLER_TOKEN: callerToken.toUpperCase() } }, {}, "portfolio", 1],
+    ["short upstream credential", { env: { PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN: "a" } }, {}, "portfolio", 1],
+    ["invalid OTLP endpoint", { env: { PORTFOLIO_OTLP_ENDPOINT: site } }, {}, "portfolio", 1],
+    ["missing OTLP token", { env: { PORTFOLIO_OTLP_TOKEN: undefined } }, {}, "portfolio", 1],
   ]) {
     await t.test(name, async (t) => {
       const { get, createExporter, fetchHistory } = fixture(t, configuration);
@@ -212,7 +244,7 @@ test("stalled telemetry has a bounded wait and capacity, with recovery after cle
 
 test("the response completes before the scheduled export starts", async (t) => {
   const queue = [];
-  const local = fixture(t, { preview: { afterResponse: (work) => queue.push(work) } });
+  const local = fixture(t, { afterResponse: (work) => queue.push(work) });
   const response = await local.get(request(), params());
   assert.equal(response.status, 200);
   assert.equal(local.exports.length, 0);
@@ -223,7 +255,7 @@ test("the response completes before the scheduled export starts", async (t) => {
 });
 
 test("failed callback registration drops telemetry and releases capacity", async (t) => {
-  const local = fixture(t, { preview: { afterResponse() { throw Error("unavailable"); } } });
+  const local = fixture(t, { afterResponse() { throw Error("unavailable"); } });
   for (let i = 0; i < 5; i++) {
     assert.equal((await local.get(request(), params())).status, 200);
     await new Promise(setImmediate);

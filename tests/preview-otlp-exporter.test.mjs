@@ -184,16 +184,19 @@ test("the preview runtime sends exactly one projected trace after returning hist
   let traceparent;
   const get = createHistoryGet({
     projects: [{ slug: "portfolio" }],
-    readBinding: () => ({ binding: "https://history.invalid" }),
+    lookup: (key) => ({
+      ...inputs,
+      VERCEL_GIT_COMMIT_REF: "feat/protected-trace-preview",
+      OBSERVATORY_API_URL: "https://history.invalid",
+      PORTFOLIO_SYNTHETIC_TRUSTED_ORIGIN: "https://history.invalid",
+      PORTFOLIO_SYNTHETIC_CALLER_TOKEN: "a".repeat(64),
+      PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN: "b".repeat(64),
+    })[key],
     fetcher: async (_url, { headers }) => {
       traceparent = headers.traceparent;
       return new Response(null, { status: 503 });
     },
-    preview: {
-      environment: "preview", trustedOrigin: "https://history.invalid",
-      callerToken: "a".repeat(64), upstreamToken: "b".repeat(64),
-      createExporter: local.createExporter, afterResponse: (work) => pending.push(work),
-    },
+    afterResponse: (work) => pending.push(work),
   });
   const response = await get(new Request("https://preview.invalid/api/observatory/portfolio/history", {
     headers: { "x-portfolio-synthetic": "a".repeat(64), baggage: `visitor=${canary}` },

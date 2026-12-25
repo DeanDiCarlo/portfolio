@@ -16,7 +16,13 @@ Phase 4D.5a defines a server-only configuration contract. Local tests supply a l
 
 Check both activation flags before looking up credentials. Ignore ambient OTLP destinations and headers. Only construct Basic authorization for the pinned trace destination ending in `/otlp/v1/traces`. Never log the header, token or instance ID. Keep the Grafana token separate from both synthetic request credentials. A valid transport configuration alone cannot authorize a request.
 
-Before enabling export, restrict credentials to the reviewed preview branch and verify the deployment environment. A staged production build still fails the preview check. Verify the token's scope and expiry privately, record a revocation plan, and budget against Free allowances even during a trial.
+The existing transport variables cover all preview branches. Other preview builds can access them. Prefer branch-specific secrets and restrict activation to the reviewed branch. A staged production build still fails the preview check. Verify the token's scope and expiry privately, record a revocation plan, and budget against Free allowances even during a trial.
+
+## First hosted trace
+
+Keep the switch unset during review. Require the exact Git branch `feat/protected-trace-preview` in `VERCEL_GIT_COMMIT_REF` in both services. Scope the switch and new synthetic settings to that preview branch. Generate separate random 32-byte credentials encoded as lowercase hexadecimal for `PORTFOLIO_SYNTHETIC_CALLER_TOKEN` and `PORTFOLIO_SYNTHETIC_UPSTREAM_TOKEN`. Set `PORTFOLIO_SYNTHETIC_TRUSTED_ORIGIN` from the independently verified private Go service origin. Never derive trust from incoming request headers.
+
+After preflight and revision approval, allow one authenticated synthetic GET of the Portfolio history endpoint with no retries. Expect an empty available history from the fixture and four connected spans (Node server, Node client, Go server and history read). Check private Tempo results within five minutes. Record missing spans without repeating the request. Remove the switch and retire the enabled deployment after the window. A successful trace alone cannot close the metrics or logs milestones.
 
 ## Preflight
 
@@ -24,6 +30,10 @@ Before enabling export, restrict credentials to the reviewed preview branch and 
 2. Verify effective preview protection with an unauthenticated request before enabling export. Keep Go reachable only through the private binding. Verify an explicit server-side synthetic gate defaults to off and rejects ordinary reads, unmarked calls and requests carrying only forged context. Keep continuous Vercel tracing off and check for injected or duplicate instrumentation. Verify the protected Go build and embedded snapshot with the candidate runtime.
 3. Keep Grafana reads owner-only, with no anonymous sharing. Scope write-only credentials to the test stack and approved signals. Keep them in server-only preview configuration. Review decoded local payloads against the [export allowlist](observability.md#signals-and-privacy), including resources, span events, metric labels and exemplars, and log bodies. Use synthetic canaries and verify they are absent along with raw slugs, URLs, headers, visitor context and credentials.
 4. Run the established loopback checks with Node 24, Go 1.27.5 and installed npm dependencies. Use `npm run test:tracing` and `npm run test:otlp`. Establish disabled and failing baselines before sending hosted signals. Confirm bounded queues, deadlines and retries, and that remote delivery does not hold the response open. Use only the fixture paths and fault controls verified on the candidate revision. Mark unavailable scenarios as unverified.
+
+## Diagnosing missing Go spans
+
+For an approved run, compare the sampled Go request log with the private exporter worker’s fixed stage messages. An `attempt` precedes HTTP dispatch. The transport reports `connected` when it obtains a connection and `request_written` when the local write finishes without error. Buffered bytes may still be pending. Neither event confirms receipt. A subsequent `acknowledged` means the receiver returned a successful OTLP response. Confirm ingestion separately in Tempo. A transport, HTTP, read or incomplete result narrows the failure stage. Missing messages alone cannot prove function suspension. Never send a second request to force a flush.
 
 ## Synthetic test matrix
 

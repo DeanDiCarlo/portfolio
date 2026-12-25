@@ -17,11 +17,16 @@ import (
 const (
 	traceScope   = "portfolio/api"
 	traceService = "portfolio-api"
+	batchTimeout = 200 * time.Millisecond
 )
 
 // NewTracer is disabled unless the caller supplies an exporter. Even on a
 // configuration error the returned tracer and shutdown function are safe to use.
 func NewTracer(exporter sdktrace.SpanExporter) (trace.Tracer, func() error, error) {
+	return newTracer(exporter, 64, batchTimeout)
+}
+
+func newTracer(exporter sdktrace.SpanExporter, batchSize int, timeout time.Duration) (trace.Tracer, func() error, error) {
 	if exporter == nil || os.Getenv("OTEL_RESOURCE_ATTRIBUTES") != "" || os.Getenv("OTEL_SERVICE_NAME") != "" {
 		// The SDK merges environment attributes even with an explicit resource.
 		var err error
@@ -35,8 +40,8 @@ func NewTracer(exporter sdktrace.SpanExporter) (trace.Tracer, func() error, erro
 		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.AlwaysSample())),
 		sdktrace.WithBatcher(privateExporter{exporter},
 			sdktrace.WithMaxQueueSize(256),
-			sdktrace.WithMaxExportBatchSize(64),
-			sdktrace.WithBatchTimeout(200*time.Millisecond),
+			sdktrace.WithMaxExportBatchSize(batchSize),
+			sdktrace.WithBatchTimeout(timeout),
 			sdktrace.WithExportTimeout(time.Second),
 		),
 	)

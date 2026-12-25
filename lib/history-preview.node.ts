@@ -6,10 +6,10 @@ const exportBudgetMs = 250;
 
 type ExporterFactory = () => SpanExporter;
 
-export function createPreviewTraceRuntime(createExporter: ExporterFactory) {
+export function createPreviewTraceRuntime() {
   let active = 0;
 
-  return async function open() {
+  return async function open(createExporter: ExporterFactory) {
     if (active >= maxActiveTraces) return;
     active++;
     try {

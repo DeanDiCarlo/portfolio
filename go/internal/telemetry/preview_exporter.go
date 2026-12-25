@@ -5,7 +5,9 @@ import (
 	"context"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
+	"net/http/httptrace"
 	"time"
 
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -52,6 +54,7 @@ func PreviewTraceExporterFactory(config PreviewTraceTransportConfig) func(contex
 					return http.ErrUseLastResponse
 				},
 			},
+			logger:   slog.Default(),
 			lifetime: lifetime,
 			stop:     stop,
 		}, nil
@@ -61,6 +64,7 @@ func PreviewTraceExporterFactory(config PreviewTraceTransportConfig) func(contex
 type previewTraceExporter struct {
 	config   PreviewTraceTransportConfig
 	client   *http.Client
+	logger   *slog.Logger
 	lifetime context.Context
 	stop     context.CancelFunc
 }
@@ -98,24 +102,43 @@ func (e *previewTraceExporter) ExportSpans(ctx context.Context, spans []sdktrace
 	req.GetBody = nil
 	req.Header.Set("Content-Type", "application/x-protobuf")
 	req.Header.Set("Authorization", e.config.Authorization())
-	resp, err := e.client.Do(req)
+	// Only fixed diagnostics on the exporter worker. Never include request or receiver data.
+	e.logger.Info("preview trace export", "stage", "attempt")
+	// Neither callback proves remote receipt. WroteRequest may precede a
+	// buffered network flush. Keep callback data out of diagnostics.
+	events := &httptrace.ClientTrace{
+		GotConn: func(httptrace.GotConnInfo) {
+			e.logger.Info("preview trace export", "stage", "connected")
+		},
+		WroteRequest: func(info httptrace.WroteRequestInfo) {
+			if info.Err == nil {
+				e.logger.Info("preview trace export", "stage", "request_written")
+			}
+		},
+	}
+	resp, err := e.client.Do(req.WithContext(httptrace.WithClientTrace(ctx, events)))
 	if err != nil {
+		e.logger.Warn("preview trace export", "stage", "transport_failure")
 		return previewRequestError(ctx)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		e.logger.Warn("preview trace export", "stage", "http_failure")
 		return errPreviewExport
 	}
 	reply, err := io.ReadAll(io.LimitReader(resp.Body, maxPreviewResponse+1))
 	if err != nil {
+		e.logger.Warn("preview trace export", "stage", "read_failure")
 		return previewRequestError(ctx)
 	}
 	var result collector.ExportTraceServiceResponse
 	if len(reply) > maxPreviewResponse || proto.Unmarshal(reply, &result) != nil ||
 		result.GetPartialSuccess().GetRejectedSpans() != 0 ||
 		result.GetPartialSuccess().GetErrorMessage() != "" || dropped {
+		e.logger.Warn("preview trace export", "stage", "incomplete")
 		return errPreviewExport
 	}
+	e.logger.Info("preview trace export", "stage", "acknowledged")
 	return nil
 }
 
